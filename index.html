@@ -1,0 +1,4538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YanDrobe — Digital Wardrobe</title>
+
+  <!-- Optional Inter font with clean system sans-serif fallback -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* =======================================================================
+       1. DESIGN SYSTEM TOKENS (Strict Monochrome Dark Mode)
+       ======================================================================= */
+    :root {
+      --bg-canvas: #0B0B0D;
+      --bg-surface: #141418;
+      --bg-elevated: #1D1D24;
+      --border-hairline: #272730;
+      --border-hover: #3F3F4E;
+
+      --text-primary: #F4F4F6;
+      --text-muted: #8E8E9E;
+
+      --cta-bg: #FFFFFF;
+      --cta-bg-hover: #E4E4E7;
+      --cta-text: #0B0B0D;
+
+      --status-fresh: #34D399;
+      --status-fresh-soft: rgba(52, 211, 153, 0.14);
+      --status-fresh-border: rgba(52, 211, 153, 0.30);
+
+      --status-warn: #F59E0B;
+      --status-warn-soft: rgba(245, 158, 11, 0.14);
+      --status-warn-border: rgba(245, 158, 11, 0.34);
+
+      --status-overdue: #EF4444;
+      --status-overdue-soft: rgba(239, 68, 68, 0.14);
+      --status-overdue-border: rgba(239, 68, 68, 0.36);
+
+      --radius-sm: 8px;
+      --radius-card: 12px;
+      --radius-lg: 16px;
+      --radius-pill: 999px;
+
+      --sidebar-width: 230px;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --ease: 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    /* =======================================================================
+       2. RESET & BASE STYLES
+       ======================================================================= */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      color-scheme: dark;
+      background-color: var(--bg-canvas);
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      line-height: 1.5;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body.modal-open {
+      overflow: hidden;
+    }
+
+    ::selection {
+      background: var(--cta-bg);
+      color: var(--cta-text);
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      background: none;
+      border: none;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+    }
+
+    img {
+      display: block;
+      max-width: 100%;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--border-hairline);
+      border-radius: 99px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--border-hover);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* =======================================================================
+       3. APP SHELL: DESKTOP SIDEBAR (230px), MOBILE HEADER & BOTTOM BAR
+       ======================================================================= */
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: var(--sidebar-width);
+      background-color: var(--bg-surface);
+      border-right: 1px solid var(--border-hairline);
+      display: flex;
+      flex-direction: column;
+      z-index: 30;
+    }
+
+    .sidebar-brand {
+      padding: 22px 18px 18px;
+      border-bottom: 1px solid var(--border-hairline);
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--cta-bg);
+      color: var(--cta-text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      color: var(--text-primary);
+      line-height: 1.15;
+    }
+
+    .brand-subtitle {
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .sidebar-nav {
+      flex: 1;
+      padding: 14px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      overflow-y: auto;
+    }
+
+    .nav-divider {
+      height: 1px;
+      background: var(--border-hairline);
+      margin: 8px 6px;
+    }
+
+    .nav-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 11px;
+      border-radius: var(--radius-card);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-muted);
+      border: 1px solid transparent;
+      transition: background-color var(--ease), color var(--ease), border-color var(--ease);
+      text-align: left;
+    }
+
+    .nav-btn:hover {
+      color: var(--text-primary);
+      background-color: rgba(29, 29, 36, 0.65);
+    }
+
+    .nav-btn.is-active {
+      color: var(--text-primary);
+      background-color: var(--bg-elevated);
+      border-color: var(--border-hairline);
+    }
+
+    .nav-btn-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .nav-btn-label {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .nav-count {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-elevated);
+      color: var(--text-muted);
+      min-width: 22px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .nav-btn.is-active .nav-count {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+    }
+
+    .nav-count.is-alert {
+      background: var(--status-warn-soft);
+      color: var(--status-warn);
+    }
+
+    /* Subtle monochrome SOON pill badge on sidebar nav button */
+    .soon-pill {
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 2px 6px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .nav-btn.is-active .soon-pill {
+      border-color: var(--border-hover);
+      color: var(--text-primary);
+    }
+
+    .sidebar-footer {
+      padding: 12px;
+      border-top: 1px solid var(--border-hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .storage-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 4px 4px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: var(--status-fresh);
+      flex-shrink: 0;
+    }
+    .status-dot.is-warn { background-color: var(--status-warn); }
+    .status-dot.is-overdue { background-color: var(--status-overdue); }
+    .status-dot.is-mono { background-color: var(--text-primary); }
+
+    .footer-btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .utility-btn {
+      width: 100%;
+      padding: 8px 8px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-hairline);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-primary);
+      text-align: center;
+      transition: background-color var(--ease), border-color var(--ease), color var(--ease);
+    }
+
+    .utility-btn:hover {
+      border-color: var(--border-hover);
+      background: #24242d;
+    }
+
+    .utility-btn.is-subtle {
+      background: transparent;
+      color: var(--text-muted);
+    }
+
+    .utility-btn.is-subtle:hover {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+    }
+
+    /* Mobile Header & Bottom Navigation Bar */
+    .mobile-header {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(20, 20, 24, 0.94);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-hairline);
+      padding: 12px 16px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .mobile-brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .mobile-brand .brand-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+    }
+
+    .mobile-utility-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mobile-utility-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-hairline);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+      transition: color var(--ease), border-color var(--ease);
+    }
+
+    .mobile-utility-btn:hover {
+      color: var(--text-primary);
+      border-color: var(--border-hover);
+    }
+
+    .mobile-nav {
+      display: none;
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 30;
+      background: rgba(20, 20, 24, 0.96);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border-hairline);
+      padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+      grid-template-columns: repeat(5, 1fr);
+      gap: 3px;
+    }
+
+    .mobile-nav-btn {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 8px 2px;
+      border-radius: var(--radius-card);
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+      transition: background-color var(--ease), color var(--ease);
+    }
+
+    .mobile-nav-btn.is-active {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .mobile-badge {
+      position: absolute;
+      top: 4px;
+      right: 12%;
+      min-width: 15px;
+      height: 15px;
+      padding: 0 4px;
+      border-radius: 99px;
+      background: var(--status-warn);
+      color: #0B0B0D;
+      font-size: 9.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* =======================================================================
+       4. MAIN WORKSPACE & SHARED PRIMITIVES
+       ======================================================================= */
+    .main-shell {
+      margin-left: var(--sidebar-width);
+      min-height: 100vh;
+    }
+
+    .workspace {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 32px 32px 56px;
+    }
+
+    .view-section {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      animation: fadeIn 180ms ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .view-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .view-title-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .view-title {
+      font-size: 24px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      line-height: 1.2;
+    }
+
+    .count-pill {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      padding: 3px 10px;
+      border-radius: var(--radius-pill);
+    }
+
+    .view-subtitle {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      margin-top: 5px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 10px 16px;
+      border-radius: var(--radius-card);
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1;
+      transition: background-color var(--ease), border-color var(--ease), color var(--ease), transform var(--ease);
+      white-space: nowrap;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--cta-bg);
+      color: var(--cta-text);
+      border: 1px solid var(--cta-bg);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--cta-bg-hover);
+      border-color: var(--cta-bg-hover);
+    }
+
+    .btn-secondary {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border-hairline);
+      font-weight: 500;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      border-color: var(--border-hover);
+      background: #25252f;
+    }
+
+    .btn-ghost {
+      background: var(--bg-canvas);
+      color: var(--text-muted);
+      border: 1px solid var(--border-hairline);
+      font-weight: 500;
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      color: var(--text-primary);
+      border-color: var(--border-hover);
+      background: var(--bg-elevated);
+    }
+
+    .btn-danger {
+      background: var(--status-overdue);
+      color: #FFFFFF;
+      border: 1px solid var(--status-overdue);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: #dc2626;
+      border-color: #dc2626;
+    }
+
+    .btn-disabled-preview {
+      background: var(--bg-elevated);
+      color: var(--text-muted);
+      border: 1px solid var(--border-hairline);
+      font-weight: 500;
+      opacity: 0.72;
+    }
+
+    .btn-sm {
+      padding: 8px 12px;
+      font-size: 12px;
+      border-radius: var(--radius-sm);
+    }
+
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(11, 11, 13, 0.82);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-muted);
+      transition: color var(--ease), border-color var(--ease), background-color var(--ease);
+    }
+
+    .icon-btn:hover {
+      color: var(--status-overdue);
+      border-color: var(--status-overdue-border);
+      background: var(--bg-elevated);
+    }
+
+    .icon-btn-flat {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-sm);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      transition: color var(--ease), background-color var(--ease);
+    }
+
+    .icon-btn-flat:hover {
+      color: var(--text-primary);
+      background: var(--bg-elevated);
+    }
+
+    .icon-btn-flat.is-danger:hover {
+      color: var(--status-overdue);
+    }
+
+    /* Search & Inputs */
+    .search-box {
+      position: relative;
+      width: 240px;
+    }
+
+    .search-box svg {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      padding: 10px 13px;
+      border-radius: var(--radius-card);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-hairline);
+      font-size: 13.5px;
+      color: var(--text-primary);
+      transition: border-color var(--ease), background-color var(--ease);
+    }
+
+    .input::placeholder, .textarea::placeholder {
+      color: var(--text-muted);
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      outline: none;
+      border-color: var(--border-hover);
+      background: #21212a;
+    }
+
+    .search-input {
+      background: var(--bg-surface);
+      padding-left: 36px;
+    }
+
+    .textarea {
+      resize: vertical;
+      min-height: 70px;
+    }
+
+    /* Filter Pills */
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    .filter-pill {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 14px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+      transition: all var(--ease);
+    }
+
+    .filter-pill:hover {
+      border-color: var(--border-hover);
+      color: var(--text-primary);
+    }
+
+    .filter-pill.is-active {
+      background: var(--cta-bg);
+      color: var(--cta-text);
+      border-color: var(--cta-bg);
+      font-weight: 600;
+    }
+
+    .filter-pill .pill-num {
+      font-size: 11px;
+      opacity: 0.65;
+    }
+
+    /* Empty State */
+    .empty-state {
+      grid-column: 1 / -1;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-card);
+      padding: 52px 24px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .empty-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-hairline);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .empty-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .empty-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      max-width: 360px;
+    }
+
+    /* =======================================================================
+       5. WARDROBE GRID & CARDS
+       ======================================================================= */
+    .wardrobe-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .garment-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-card);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: border-color var(--ease);
+    }
+
+    .garment-card:hover {
+      border-color: var(--border-hover);
+    }
+
+    .garment-media {
+      position: relative;
+      aspect-ratio: 3 / 4;
+      background: var(--bg-canvas);
+      overflow: hidden;
+    }
+
+    .garment-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 300ms ease;
+    }
+
+    .garment-card:hover .garment-media img {
+      transform: scale(1.03);
+    }
+
+    .card-tag {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      background: rgba(11, 11, 13, 0.84);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border-hairline);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-primary);
+    }
+
+    .card-delete-float {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      opacity: 0;
+      transition: opacity var(--ease);
+    }
+
+    .garment-card:hover .card-delete-float,
+    .card-delete-float:focus-visible {
+      opacity: 1;
+    }
+
+    .garment-body {
+      padding: 14px 15px 15px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      flex: 1;
+    }
+
+    .garment-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .wear-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 9px;
+      flex-wrap: wrap;
+    }
+
+    .wear-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+
+    .wear-pill.is-fresh {
+      background: var(--status-fresh-soft);
+      border-color: var(--status-fresh-border);
+      color: var(--status-fresh);
+    }
+    .wear-pill.is-warn {
+      background: var(--status-warn-soft);
+      border-color: var(--status-warn-border);
+      color: var(--status-warn);
+    }
+    .wear-pill.is-overdue {
+      background: var(--status-overdue-soft);
+      border-color: var(--status-overdue-border);
+      color: var(--status-overdue);
+    }
+    .wear-pill.is-accessory {
+      background: var(--bg-elevated);
+      border-color: var(--border-hairline);
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .meta-date {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 4px;
+      border-radius: 99px;
+      background: var(--bg-elevated);
+      overflow: hidden;
+      margin-top: 9px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 260ms ease;
+    }
+    .progress-fill.is-fresh { background: var(--status-fresh); }
+    .progress-fill.is-warn { background: var(--status-warn); }
+    .progress-fill.is-overdue { background: var(--status-overdue); }
+
+    .card-actions-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    /* =======================================================================
+       6. OUTFITS LOOKBOOK & COLLAGES
+       ======================================================================= */
+    .outfits-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .outfit-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-card);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transition: border-color var(--ease);
+    }
+
+    .outfit-card:hover {
+      border-color: var(--border-hover);
+    }
+
+    .outfit-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .outfit-section-tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .outfit-title {
+      font-size: 15.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-top: 3px;
+    }
+
+    .collage-frame {
+      aspect-ratio: 4 / 3;
+      width: 100%;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      padding: 6px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .bento-single {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 6px;
+    }
+
+    .bento-2, .bento-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      width: 100%;
+      height: 100%;
+    }
+
+    .bento-3-stack {
+      display: grid;
+      grid-template-rows: 1fr 1fr;
+      gap: 6px;
+      min-height: 0;
+      height: 100%;
+    }
+
+    .bento-4 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 6px;
+      width: 100%;
+      height: 100%;
+    }
+
+    .bento-tile {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      border-radius: 6px;
+      overflow: hidden;
+      background: var(--bg-surface);
+    }
+
+    .bento-tile img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .bento-more {
+      position: absolute;
+      inset: 0;
+      background: rgba(11, 11, 13, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 600;
+      color: #FFFFFF;
+    }
+
+    .jewellery-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 32px;
+    }
+
+    .jewellery-label {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .jewellery-avatars {
+      display: flex;
+      align-items: center;
+    }
+
+    .jewellery-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid var(--bg-surface);
+      background: var(--bg-canvas);
+      overflow: hidden;
+      margin-left: -6px;
+    }
+
+    .jewellery-avatar:first-child {
+      margin-left: 0;
+    }
+
+    .jewellery-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .jewellery-names {
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .outfit-footer {
+      padding-top: 12px;
+      border-top: 1px solid var(--border-hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: auto;
+    }
+
+    .freshness-note {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .freshness-note.is-warn {
+      color: var(--status-warn);
+      font-weight: 500;
+    }
+
+    /* =======================================================================
+       7. LAUNDRY TRACKER
+       ======================================================================= */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .stat-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-card);
+      padding: 20px;
+    }
+
+    .stat-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .stat-value {
+      font-size: 30px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      margin-top: 10px;
+      line-height: 1.1;
+    }
+
+    .stat-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 5px;
+    }
+
+    .subsection-heading {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    .priority-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .priority-item {
+      background: var(--bg-surface);
+      border: 1px solid var(--status-warn-border);
+      border-radius: var(--radius-card);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .priority-item.is-overdue {
+      border-color: var(--status-overdue-border);
+    }
+
+    .priority-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .thumb-sm {
+      width: 44px;
+      height: 58px;
+      border-radius: 8px;
+      object-fit: cover;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-hairline);
+      flex-shrink: 0;
+    }
+
+    .all-fresh-banner {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-card);
+      padding: 18px 20px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .fresh-check {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--status-fresh-soft);
+      color: var(--status-fresh);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .table-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-card);
+      overflow: hidden;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+    }
+
+    .laundry-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      min-width: 640px;
+    }
+
+    .laundry-table th {
+      padding: 13px 16px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      background: rgba(11, 11, 13, 0.45);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .laundry-table td {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border-hairline);
+      font-size: 13.5px;
+      vertical-align: middle;
+    }
+
+    .laundry-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .laundry-table tbody tr:hover {
+      background: rgba(29, 29, 36, 0.45);
+    }
+
+    .table-garment {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .table-garment img {
+      width: 36px;
+      height: 48px;
+      border-radius: 6px;
+      object-fit: cover;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-hairline);
+      flex-shrink: 0;
+    }
+
+    .table-wear-wrap {
+      width: 132px;
+    }
+
+    .table-wear-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 5px;
+    }
+
+    /* =======================================================================
+       8. WISHLIST GRID & CARDS
+       ======================================================================= */
+    .wishlist-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .wish-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-card);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: border-color var(--ease);
+    }
+
+    .wish-card:hover {
+      border-color: var(--border-hover);
+    }
+
+    .wish-media {
+      position: relative;
+      aspect-ratio: 16 / 10;
+      background: var(--bg-canvas);
+      border-bottom: 1px solid var(--border-hairline);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .wish-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .wish-placeholder {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .wish-placeholder-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-hairline);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+    }
+
+    .wish-placeholder-domain {
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .card-tag-right {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      background: rgba(20, 20, 24, 0.9);
+      border: 1px solid var(--border-hairline);
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .wish-body {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      flex: 1;
+    }
+
+    .wish-title-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .wish-title {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1.35;
+    }
+
+    .wish-price {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--cta-bg);
+      white-space: nowrap;
+    }
+
+    .wish-notes {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-top: 7px;
+      line-height: 1.5;
+    }
+
+    .wish-footer {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    /* =======================================================================
+       9. CONNECT WITH FRIEND — EDITORIAL COMING SOON VIEW (STATIC UI ONLY)
+       ======================================================================= */
+    .connect-shell {
+      max-width: 920px;
+      margin: 18px auto 0;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 32px;
+    }
+
+    .connect-hero {
+      text-align: center;
+      max-width: 600px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .coming-soon-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--text-primary);
+    }
+
+    .pulse-dot {
+      position: relative;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-primary);
+      display: inline-block;
+    }
+
+    .pulse-dot::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      border: 1px solid rgba(244, 244, 246, 0.45);
+      animation: subtlePulse 2.2s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+    }
+
+    @keyframes subtlePulse {
+      0% { transform: scale(0.75); opacity: 0.9; }
+      70% { transform: scale(1.8); opacity: 0; }
+      100% { transform: scale(1.8); opacity: 0; }
+    }
+
+    .connect-headline {
+      font-size: clamp(28px, 4vw, 38px);
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      color: var(--text-primary);
+    }
+
+    .connect-desc {
+      font-size: 14.5px;
+      line-height: 1.65;
+      color: var(--text-muted);
+    }
+
+    .connect-features-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .connect-feature-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-card);
+      padding: 22px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: border-color var(--ease);
+    }
+
+    .connect-feature-card:hover {
+      border-color: var(--border-hover);
+    }
+
+    .connect-feature-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-hairline);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-primary);
+    }
+
+    .connect-feature-title {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .connect-feature-text {
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--text-muted);
+    }
+
+    /* Dimmed Static Preview Box */
+    .connect-preview-box {
+      width: 100%;
+      background: var(--bg-surface);
+      border: 1px dashed var(--border-hover);
+      border-radius: var(--radius-card);
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .preview-box-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .preview-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .preview-mock-strip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      opacity: 0.62;
+      user-select: none;
+    }
+
+    .preview-mock-input {
+      flex: 1;
+      min-width: 220px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-hairline);
+      font-size: 12.5px;
+      color: var(--text-muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .preview-mock-perm {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-hairline);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .preview-box-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    .preview-footnote {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* =======================================================================
+       10. MODALS & SPLIT-SCREEN OUTFIT BUILDER
+       ======================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 180ms ease;
+    }
+
+    .modal-backdrop.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-card);
+      width: 100%;
+      max-width: 520px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transform: translateY(10px) scale(0.985);
+      transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .modal-backdrop.is-open .modal-panel {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-panel.is-wide {
+      max-width: 960px;
+    }
+
+    .modal-panel.is-compact {
+      max-width: 410px;
+    }
+
+    .modal-header {
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--border-hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .modal-title {
+      font-size: 15.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .modal-subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .modal-body {
+      padding: 20px 22px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .modal-footer {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      padding-top: 6px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .field-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .field-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .sub-box {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-card);
+      padding: 14px;
+    }
+
+    .info-note {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-card);
+      padding: 12px 14px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .dropzone {
+      border: 1px dashed var(--border-hover);
+      border-radius: var(--radius-card);
+      background: var(--bg-canvas);
+      padding: 22px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color var(--ease), background-color var(--ease);
+    }
+
+    .dropzone:hover, .dropzone.is-dragover {
+      border-color: var(--cta-bg);
+      background: rgba(29, 29, 36, 0.45);
+    }
+
+    .dropzone-preview-img {
+      width: 120px;
+      height: 160px;
+      object-fit: cover;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-hairline);
+      margin: 0 auto 10px;
+    }
+
+    .form-error {
+      font-size: 12.5px;
+      color: var(--status-overdue);
+    }
+
+    /* Split-Screen Outfit Builder */
+    .builder-split {
+      display: grid;
+      grid-template-columns: 5fr 7fr;
+      overflow-y: auto;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .builder-left {
+      padding: 20px 22px;
+      background: rgba(11, 11, 13, 0.45);
+      border-right: 1px solid var(--border-hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .builder-right {
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-height: 360px;
+    }
+
+    .builder-picker-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 11px;
+      overflow-y: auto;
+      max-height: 52vh;
+      padding-right: 4px;
+    }
+
+    .picker-card {
+      position: relative;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-card);
+      overflow: hidden;
+      text-align: left;
+      transition: border-color var(--ease), box-shadow var(--ease);
+    }
+
+    .picker-card:hover {
+      border-color: var(--border-hover);
+    }
+
+    .picker-card.is-selected {
+      border-color: var(--cta-bg);
+      box-shadow: 0 0 0 1px var(--cta-bg);
+    }
+
+    .picker-card-img {
+      aspect-ratio: 3 / 4;
+      background: var(--bg-canvas);
+      overflow: hidden;
+    }
+
+    .picker-card-img img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .picker-card-info {
+      padding: 8px 9px;
+      background: var(--bg-surface);
+    }
+
+    .picker-card-name {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .picker-card-cat {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .picker-check {
+      position: absolute;
+      top: 7px;
+      right: 7px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--cta-bg);
+      color: var(--cta-text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .jewel-chip-list {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      min-height: 32px;
+    }
+
+    .jewel-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px 3px 4px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-hairline);
+      font-size: 11.5px;
+      color: var(--text-primary);
+    }
+
+    .jewel-chip img {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      object-fit: cover;
+    }
+
+    /* =======================================================================
+       11. TOAST NOTIFICATIONS
+       ======================================================================= */
+    .toast-stack {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 360px;
+      pointer-events: none;
+    }
+
+    .toast {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 15px;
+      border-radius: var(--radius-card);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-hover);
+      font-size: 13px;
+      color: var(--text-primary);
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 200ms ease, transform 200ms ease;
+    }
+
+    .toast.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* =======================================================================
+       12. RESPONSIVE BREAKPOINTS
+       ======================================================================= */
+    @media (max-width: 1180px) {
+      .wardrobe-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .outfits-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .wishlist-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 920px) {
+      .builder-split { grid-template-columns: 1fr; }
+      .builder-left {
+        border-right: none;
+        border-bottom: 1px solid var(--border-hairline);
+      }
+      .builder-picker-grid { max-height: 360px; }
+      .connect-features-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 768px) {
+      .sidebar { display: none; }
+      .mobile-header { display: flex; }
+      .mobile-nav { display: grid; }
+      .main-shell { margin-left: 0; }
+      .workspace { padding: 20px 16px 96px; }
+      .wardrobe-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+      .outfits-grid { grid-template-columns: 1fr; }
+      .wishlist-grid { grid-template-columns: 1fr; }
+      .stats-grid { grid-template-columns: 1fr; }
+      .search-box { width: 100%; flex: 1; }
+      .header-actions { width: 100%; }
+      .card-delete-float { opacity: 1; }
+      .toast-stack { left: 16px; right: 16px; bottom: 82px; max-width: none; }
+      .connect-preview-box { padding: 18px 16px; }
+    }
+
+    @media (max-width: 520px) {
+      .wardrobe-grid { grid-template-columns: 1fr; }
+      .field-row-2 { grid-template-columns: 1fr; }
+      .builder-picker-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===================================================================== -->
+  <!-- DESKTOP LEFT SIDEBAR (Fixed 230px)                                    -->
+  <!-- ===================================================================== -->
+  <aside class="sidebar" aria-label="Sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon" aria-hidden="true">
+        <!-- Minimal Hanger Mark -->
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 6a2 2 0 1 0-2-2" />
+          <path d="M12 6v2l8.5 6.4A1.5 1.5 0 0 1 19.6 17H4.4a1.5 1.5 0 0 1-.9-2.6L12 8Z" />
+        </svg>
+      </div>
+      <div>
+        <h1 class="brand-title">YanDrobe</h1>
+        <p class="brand-subtitle">Digital Wardrobe</p>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav" aria-label="Primary Navigation">
+      <button class="nav-btn is-active" data-nav="wardrobe">
+        <span class="nav-btn-left">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23Z"/>
+          </svg>
+          <span class="nav-btn-label">Wardrobe</span>
+        </span>
+        <span class="nav-count" id="nav-count-wardrobe">0</span>
+      </button>
+
+      <button class="nav-btn" data-nav="outfits">
+        <span class="nav-btn-left">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="7" height="9" x="3" y="3" rx="1.5"/>
+            <rect width="7" height="5" x="14" y="3" rx="1.5"/>
+            <rect width="7" height="9" x="14" y="12" rx="1.5"/>
+            <rect width="7" height="5" x="3" y="16" rx="1.5"/>
+          </svg>
+          <span class="nav-btn-label">Outfits</span>
+        </span>
+        <span class="nav-count" id="nav-count-outfits">0</span>
+      </button>
+
+      <button class="nav-btn" data-nav="laundry">
+        <span class="nav-btn-left">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+          </svg>
+          <span class="nav-btn-label">Laundry</span>
+        </span>
+        <span class="nav-count" id="nav-count-laundry">0</span>
+      </button>
+
+      <button class="nav-btn" data-nav="wishlist">
+        <span class="nav-btn-left">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>
+          </svg>
+          <span class="nav-btn-label">Wishlist</span>
+        </span>
+        <span class="nav-count" id="nav-count-wishlist">0</span>
+      </button>
+
+      <div class="nav-divider" role="separator"></div>
+
+      <!-- 5th Navigation Item: Connect with Friend (Coming Soon) -->
+      <button class="nav-btn" data-nav="connect">
+        <span class="nav-btn-left">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+          <span class="nav-btn-label">Connect with Friend</span>
+        </span>
+        <span class="soon-pill">SOON</span>
+      </button>
+    </nav>
+
+    <!-- Sidebar Footer Utilities -->
+    <div class="sidebar-footer">
+      <div class="storage-status">
+        <span id="storage-dot" class="status-dot"></span>
+        <span id="storage-label">YanDrobeDB Active</span>
+      </div>
+      <div class="footer-btn-row">
+        <button id="btn-export-backup" class="utility-btn" title="Download yandrobe-backup.json">Export Backup</button>
+        <button id="btn-import-backup" class="utility-btn" title="Load yandrobe-backup.json">Import Backup</button>
+      </div>
+      <button id="btn-clear-reset" class="utility-btn is-subtle">Reset / Clear Data</button>
+      <input id="import-file-input" type="file" accept="application/json,.json" class="hidden" />
+    </div>
+  </aside>
+
+  <!-- ===================================================================== -->
+  <!-- MOBILE TOP HEADER                                                     -->
+  <!-- ===================================================================== -->
+  <header class="mobile-header">
+    <div class="mobile-brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 6a2 2 0 1 0-2-2" />
+          <path d="M12 6v2l8.5 6.4A1.5 1.5 0 0 1 19.6 17H4.4a1.5 1.5 0 0 1-.9-2.6L12 8Z" />
+        </svg>
+      </div>
+      <div class="brand-title" style="font-size:14px;">YanDrobe</div>
+    </div>
+    <div class="mobile-utility-group">
+      <button id="btn-mobile-export" class="mobile-utility-btn">Export</button>
+      <button id="btn-mobile-import" class="mobile-utility-btn">Import</button>
+      <button id="btn-mobile-reset" class="mobile-utility-btn">Reset</button>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN WORKSPACE                                                        -->
+  <!-- ===================================================================== -->
+  <main class="main-shell">
+    <div class="workspace">
+
+      <!-- ================================================================= -->
+      <!-- VIEW 1: WARDROBE                                                  -->
+      <!-- ================================================================= -->
+      <section id="view-wardrobe" class="view-section">
+        <div class="view-header">
+          <div>
+            <div class="view-title-row">
+              <h2 class="view-title">Wardrobe</h2>
+              <span id="wardrobe-total-pill" class="count-pill">0 pieces</span>
+            </div>
+            <p class="view-subtitle">Upload your garments and jewellery, track wear counts, and keep your closet organized.</p>
+          </div>
+
+          <div class="header-actions">
+            <div class="search-box">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+              </svg>
+              <input id="wardrobe-search" type="text" class="input search-input" placeholder="Search items..." />
+            </div>
+            <button id="btn-open-add-item" class="btn btn-primary">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 5v14M5 12h14"/>
+              </svg>
+              Add Item
+            </button>
+          </div>
+        </div>
+
+        <div id="wardrobe-filters" class="filter-bar"></div>
+        <div id="wardrobe-grid" class="wardrobe-grid"></div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- VIEW 2: OUTFITS                                                   -->
+      <!-- ================================================================= -->
+      <section id="view-outfits" class="view-section hidden">
+        <div class="view-header">
+          <div>
+            <div class="view-title-row">
+              <h2 class="view-title">Outfits</h2>
+              <span id="outfits-total-pill" class="count-pill">0 fits</span>
+            </div>
+            <p class="view-subtitle">Curate looks with clothes and jewellery across occasions, then log wears in one click.</p>
+          </div>
+
+          <button id="btn-open-outfit-builder" class="btn btn-primary">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 5v14M5 12h14"/>
+            </svg>
+            Create Outfit
+          </button>
+        </div>
+
+        <div id="outfit-filters" class="filter-bar"></div>
+        <div id="outfits-grid" class="outfits-grid"></div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- VIEW 3: LAUNDRY                                                   -->
+      <!-- ================================================================= -->
+      <section id="view-laundry" class="view-section hidden">
+        <div class="view-header">
+          <div>
+            <h2 class="view-title">Laundry</h2>
+            <p class="view-subtitle">Monitor last washed dates, wear thresholds, and average wears per wash.</p>
+          </div>
+          <button id="btn-wash-all" class="btn btn-primary hidden">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 6 9 17l-5-5"/>
+            </svg>
+            Mark All Washed
+          </button>
+        </div>
+
+        <!-- Summary Metric Cards -->
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-top">
+              <span class="stat-label">Items Needing Wash</span>
+              <span id="stat-needs-dot" class="status-dot is-warn"></span>
+            </div>
+            <div id="stat-needs-wash" class="stat-value">0</div>
+            <div class="stat-sub">Reached or exceeded wear limit</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-top">
+              <span class="stat-label">Clean Items</span>
+              <span class="status-dot"></span>
+            </div>
+            <div id="stat-fresh-items" class="stat-value">0</div>
+            <div class="stat-sub">Fresh and ready to wear</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-top">
+              <span class="stat-label">Average Wears per Wash</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8E8E9E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
+              </svg>
+            </div>
+            <div id="stat-avg-wears" class="stat-value">0.0</div>
+            <div class="stat-sub">Calculated across wash history</div>
+          </div>
+        </div>
+
+        <!-- Priority Needs Wash Queue -->
+        <div>
+          <h3 class="subsection-heading">Needs Wash</h3>
+          <div id="laundry-priority-list" class="priority-list"></div>
+        </div>
+
+        <!-- All Washable Items Table -->
+        <div>
+          <h3 class="subsection-heading">All Washable Items</h3>
+          <div class="table-card">
+            <div class="table-scroll">
+              <table class="laundry-table">
+                <thead>
+                  <tr>
+                    <th>Item</th>
+                    <th>Wears Since Wash</th>
+                    <th>Last Washed</th>
+                    <th>Avg Wears / Wash</th>
+                    <th style="text-align:right;">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="laundry-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- VIEW 4: WISHLIST                                                  -->
+      <!-- ================================================================= -->
+      <section id="view-wishlist" class="view-section hidden">
+        <div class="view-header">
+          <div>
+            <div class="view-title-row">
+              <h2 class="view-title">Wishlist</h2>
+              <span id="wishlist-total-pill" class="count-pill">0 saved</span>
+            </div>
+            <p class="view-subtitle">Save links to clothes and jewellery you want to buy in the future.</p>
+          </div>
+
+          <button id="btn-open-wishlist-modal" class="btn btn-primary">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 5v14M5 12h14"/>
+            </svg>
+            Add to Wishlist
+          </button>
+        </div>
+
+        <div id="wishlist-grid" class="wishlist-grid"></div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- VIEW 5: CONNECT WITH FRIEND (STATIC COMING SOON PAGE ONLY)        -->
+      <!-- ================================================================= -->
+      <section id="view-connect" class="view-section hidden" aria-labelledby="connect-title">
+        <div class="connect-shell">
+          <!-- Editorial Header -->
+          <div class="connect-hero">
+            <span class="coming-soon-badge">
+              <span class="pulse-dot" aria-hidden="true"></span>
+              COMING SOON
+            </span>
+            <h2 id="connect-title" class="connect-headline">Connect with a Friend</h2>
+            <p class="connect-desc">
+              Let friends with great fashion sense remotely access your YanDrobe—strictly by your permission—to mix, match, and suggest outfits straight from your closet.
+            </p>
+          </div>
+
+          <!-- 3 Feature Preview Cards -->
+          <div class="connect-features-grid">
+            <article class="connect-feature-card">
+              <div class="connect-feature-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                </svg>
+              </div>
+              <h3 class="connect-feature-title">Permission-Based Access</h3>
+              <p class="connect-feature-text">
+                Grant temporary, revocable view-only access to your wardrobe whenever you want styling help.
+              </p>
+            </article>
+
+            <article class="connect-feature-card">
+              <div class="connect-feature-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <rect width="7" height="9" x="3" y="3" rx="1.5"/>
+                  <rect width="7" height="5" x="14" y="3" rx="1.5"/>
+                  <rect width="7" height="9" x="14" y="12" rx="1.5"/>
+                  <rect width="7" height="5" x="3" y="16" rx="1.5"/>
+                </svg>
+              </div>
+              <h3 class="connect-feature-title">Remote Outfit Styling</h3>
+              <p class="connect-feature-text">
+                Friends browse your clothes and jewellery to assemble outfits for Everyday, Date, Hangout, or Traditional occasions.
+              </p>
+            </article>
+
+            <article class="connect-feature-card">
+              <div class="connect-feature-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                  <path d="m9 11 3 3L22 4"/>
+                </svg>
+              </div>
+              <h3 class="connect-feature-title">Approve Before Saving</h3>
+              <p class="connect-feature-text">
+                Review friend-styled looks and save your favorites straight into your Outfits lookbook with one click.
+              </p>
+            </article>
+          </div>
+
+          <!-- Dimmed Static UI Mock Preview Box -->
+          <div class="connect-preview-box" aria-label="Feature Preview">
+            <div class="preview-box-header">
+              <span class="preview-tag">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>
+                </svg>
+                Feature Preview — Not Active Yet
+              </span>
+              <span class="soon-pill">PREVIEW ONLY</span>
+            </div>
+
+            <div class="preview-mock-strip" aria-hidden="true">
+              <div class="preview-mock-input">
+                <span>yandrobe.local/invite/••••-••••</span>
+                <span style="font-family:var(--font-sans); font-size:11px;">Private Link</span>
+              </div>
+              <div class="preview-mock-perm">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>
+                </svg>
+                <span>View &amp; Suggest Only</span>
+              </div>
+              <div class="preview-mock-perm">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+                </svg>
+                <span>Expires in 24h</span>
+              </div>
+            </div>
+
+            <div class="preview-box-footer">
+              <p class="preview-footnote">
+                Your wardrobe stays 100% private and local on your device until remote sharing is built.
+              </p>
+              <button type="button" class="btn btn-disabled-preview" disabled aria-disabled="true">
+                Invite Friend • Coming Soon
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- MOBILE BOTTOM NAVIGATION BAR (5 Tabs)                                 -->
+  <!-- ===================================================================== -->
+  <nav class="mobile-nav" aria-label="Mobile Navigation">
+    <button class="mobile-nav-btn is-active" data-nav="wardrobe">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23Z"/>
+      </svg>
+      <span>Wardrobe</span>
+    </button>
+
+    <button class="mobile-nav-btn" data-nav="outfits">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <rect width="7" height="9" x="3" y="3" rx="1.5"/>
+        <rect width="7" height="5" x="14" y="3" rx="1.5"/>
+        <rect width="7" height="9" x="14" y="12" rx="1.5"/>
+        <rect width="7" height="5" x="3" y="16" rx="1.5"/>
+      </svg>
+      <span>Outfits</span>
+    </button>
+
+    <button class="mobile-nav-btn" data-nav="laundry">
+      <span id="mobile-laundry-badge" class="mobile-badge hidden">0</span>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+      </svg>
+      <span>Laundry</span>
+    </button>
+
+    <button class="mobile-nav-btn" data-nav="wishlist">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>
+      </svg>
+      <span>Wishlist</span>
+    </button>
+
+    <button class="mobile-nav-btn" data-nav="connect">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+        <circle cx="9" cy="7" r="4"/>
+        <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+      </svg>
+      <span>Connect</span>
+    </button>
+  </nav>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: ADD WARDROBE ITEM                                            -->
+  <!-- ===================================================================== -->
+  <div id="modal-add-item" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-add-title">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-add-title" class="modal-title">Add to Wardrobe</h3>
+          <p class="modal-subtitle">Photos are compressed via canvas (max 800px) before saving to YanDrobeDB.</p>
+        </div>
+        <button class="icon-btn-flat" data-close-modal="modal-add-item" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="form-add-item" class="modal-body">
+        <!-- Drag & Drop Photo Picker -->
+        <div class="field-group">
+          <label class="field-label">Item Photo</label>
+          <div id="item-dropzone" class="dropzone">
+            <input id="item-file-input" type="file" accept="image/*" class="hidden" />
+            <div id="item-upload-placeholder">
+              <div class="empty-icon" style="margin: 0 auto 10px;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>
+                </svg>
+              </div>
+              <p style="font-size:13.5px; font-weight:500;">Drop an image here or click to browse</p>
+              <p style="font-size:12px; color:var(--text-muted); margin-top:4px;">Supports JPG, PNG, WebP — auto-resized for fast local storage</p>
+            </div>
+            <div id="item-upload-preview-wrap" class="hidden">
+              <img id="item-upload-preview" src="" alt="Upload preview" class="dropzone-preview-img" />
+              <div style="display:flex; align-items:center; justify-content:center; gap:10px; font-size:11.5px;">
+                <span id="item-upload-meta" style="color:var(--status-fresh); font-weight:500;"></span>
+                <button type="button" id="btn-clear-item-photo" style="color:var(--text-muted); text-decoration:underline;">Change</button>
+              </div>
+            </div>
+          </div>
+          <p id="item-form-error" class="form-error hidden"></p>
+        </div>
+
+        <div class="field-row-2">
+          <div class="field-group">
+            <label for="item-name" class="field-label">Item Name</label>
+            <input id="item-name" type="text" class="input" required placeholder="e.g., Heavyweight Black Tee" />
+          </div>
+          <div class="field-group">
+            <label for="item-category" class="field-label">Category</label>
+            <select id="item-category" class="select">
+              <option value="top">Tops</option>
+              <option value="bottom">Bottoms</option>
+              <option value="outerwear">Outerwear</option>
+              <option value="footwear">Footwear</option>
+              <option value="jewellery">Jewellery</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Laundry Settings (Automatically Hidden/Disabled for Jewellery) -->
+        <div id="item-laundry-fields" class="sub-box field-row-2">
+          <div class="field-group">
+            <label for="item-max-wears" class="field-label">Max Wears per Wash</label>
+            <input id="item-max-wears" type="number" min="1" max="50" value="3" class="input" />
+          </div>
+          <div class="field-group">
+            <label for="item-last-washed" class="field-label">Last Washed</label>
+            <input id="item-last-washed" type="date" class="input" />
+          </div>
+        </div>
+
+        <div id="item-jewellery-note" class="info-note hidden">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;">
+            <circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>
+          </svg>
+          <span>Jewellery items are automatically excluded from laundry tracking.</span>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="modal-add-item">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Piece</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: SPLIT-SCREEN OUTFIT BUILDER                                  -->
+  <!-- ===================================================================== -->
+  <div id="modal-outfit-builder" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-builder-title">
+    <div class="modal-panel is-wide">
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-builder-title" class="modal-title">Create Outfit</h3>
+          <p class="modal-subtitle">Click clothes and jewellery on the right to assemble your fit.</p>
+        </div>
+        <button class="icon-btn-flat" data-close-modal="modal-outfit-builder" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="builder-split">
+        <!-- Left Side: Name, Section, Live Collage & Jewellery Chips -->
+        <div class="builder-left">
+          <div class="field-group">
+            <label for="outfit-name" class="field-label">Outfit Name</label>
+            <input id="outfit-name" type="text" class="input" placeholder="e.g., Clean Monochrome Evening" />
+          </div>
+
+          <div class="field-group">
+            <label for="outfit-section" class="field-label">Section</label>
+            <select id="outfit-section" class="select">
+              <option value="everyday">Everyday Fits</option>
+              <option value="date">Date Fits</option>
+              <option value="hangout">Hangout Fits</option>
+              <option value="traditional">Traditional Fits</option>
+            </select>
+          </div>
+
+          <div class="field-group" style="flex:1;">
+            <div class="field-label">
+              <span>Live Outfit Collage</span>
+              <span id="builder-selected-count" style="text-transform:none; letter-spacing:0; font-weight:500;">0 selected</span>
+            </div>
+            <div id="builder-collage-preview" class="collage-frame"></div>
+
+            <div style="margin-top:8px;">
+              <span class="field-label" style="margin-bottom:6px;">Paired Jewellery</span>
+              <div id="builder-jewellery-preview" class="jewel-chip-list"></div>
+            </div>
+          </div>
+
+          <p id="outfit-builder-error" class="form-error hidden"></p>
+
+          <div class="modal-footer" style="border-top:1px solid var(--border-hairline); padding-top:14px;">
+            <button type="button" class="btn btn-secondary" data-close-modal="modal-outfit-builder">Cancel</button>
+            <button type="button" id="btn-save-outfit" class="btn btn-primary">Save Outfit</button>
+          </div>
+        </div>
+
+        <!-- Right Side: Filterable Wardrobe Picker -->
+        <div class="builder-right">
+          <div id="builder-picker-filters" class="filter-bar"></div>
+          <div id="builder-picker-grid" class="builder-picker-grid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: ADD TO WISHLIST                                              -->
+  <!-- ===================================================================== -->
+  <div id="modal-wishlist" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-wish-title">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-wish-title" class="modal-title">Add to Wishlist</h3>
+          <p class="modal-subtitle">Paste a product link to bookmark future pieces.</p>
+        </div>
+        <button class="icon-btn-flat" data-close-modal="modal-wishlist" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="form-wishlist" class="modal-body">
+        <div class="field-group">
+          <label for="wish-url" class="field-label">
+            <span>Product URL</span>
+            <span id="wish-domain-preview" class="hidden" style="color:var(--status-fresh); text-transform:none; letter-spacing:0;"></span>
+          </label>
+          <input id="wish-url" type="text" class="input" required placeholder="https://www.zara.com/in/en/..." />
+        </div>
+
+        <div class="field-group">
+          <label for="wish-title" class="field-label">Item Title</label>
+          <input id="wish-title" type="text" class="input" required placeholder="e.g., Heavyweight Boxy Hoodie" />
+        </div>
+
+        <div class="field-row-2">
+          <div class="field-group">
+            <label for="wish-price" class="field-label">Price (Optional)</label>
+            <input id="wish-price" type="text" class="input" placeholder="e.g., 2499 or ₹2,499" />
+          </div>
+          <div class="field-group">
+            <label for="wish-category" class="field-label">Category</label>
+            <select id="wish-category" class="select">
+              <option value="top">Tops</option>
+              <option value="bottom">Bottoms</option>
+              <option value="outerwear">Outerwear</option>
+              <option value="footwear">Footwear</option>
+              <option value="jewellery">Jewellery</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Optional Screenshot / Image URL -->
+        <div class="sub-box field-group">
+          <div class="field-label">
+            <span>Preview Image (Optional)</span>
+            <label for="wish-file-input" style="color:var(--text-primary); text-decoration:underline; cursor:pointer; text-transform:none; letter-spacing:0;">Upload screenshot</label>
+            <input id="wish-file-input" type="file" accept="image/*" class="hidden" />
+          </div>
+          <input id="wish-image-url" type="text" class="input" placeholder="Or paste an image URL..." />
+          <div id="wish-upload-status" class="hidden" style="display:flex; align-items:center; justify-content:space-between; font-size:12px; color:var(--status-fresh);">
+            <span>Screenshot compressed &amp; attached</span>
+            <button type="button" id="btn-clear-wish-photo" style="color:var(--text-muted); text-decoration:underline;">Clear</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="wish-notes" class="field-label">Notes</label>
+          <textarea id="wish-notes" class="textarea" placeholder="Sizing, color preference, sale reminder..."></textarea>
+        </div>
+
+        <p id="wish-form-error" class="form-error hidden"></p>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="modal-wishlist">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save to Wishlist</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 4: RESET / CLEAR DATA UTILITY                                   -->
+  <!-- ===================================================================== -->
+  <div id="modal-reset" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-reset-title">
+    <div class="modal-panel is-compact">
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-reset-title" class="modal-title">Reset / Clear Data</h3>
+          <p class="modal-subtitle">Manage your local YanDrobeDB data.</p>
+        </div>
+        <button class="icon-btn-flat" data-close-modal="modal-reset" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:13px; color:var(--text-muted); line-height:1.55;">
+          <strong>Reset Starter Demo Items</strong> restores the default sample wardrobe, outfits, and wishlist.
+          <strong>Clear All Items</strong> wipes everything so you can build your own closet from scratch.
+        </p>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <button id="btn-do-reset-demo" class="btn btn-secondary" style="width:100%;">Reset Starter Demo Items</button>
+          <button id="btn-do-clear-all" class="btn btn-danger" style="width:100%;">Clear All Items</button>
+          <button class="btn btn-ghost" style="width:100%;" data-close-modal="modal-reset">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 5: CUSTOM CONFIRMATION DIALOG (Replaces window.confirm)         -->
+  <!-- ===================================================================== -->
+  <div id="modal-confirm" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="modal-panel is-compact">
+      <div class="modal-body" style="padding:22px;">
+        <div>
+          <h3 id="confirm-title" class="modal-title">Confirm Action</h3>
+          <p id="confirm-message" style="font-size:13.5px; color:var(--text-muted); margin-top:8px; line-height:1.5;"></p>
+        </div>
+        <div class="modal-footer">
+          <button id="btn-confirm-cancel" class="btn btn-secondary">Cancel</button>
+          <button id="btn-confirm-ok" class="btn btn-danger">Delete</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TOAST NOTIFICATION STACK                                              -->
+  <!-- ===================================================================== -->
+  <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+
+  <!-- ===================================================================== -->
+  <!-- VANILLA JAVASCRIPT APPLICATION                                        -->
+  <!-- ===================================================================== -->
+  <script>
+    (() => {
+      'use strict';
+
+      /* ===================================================================
+       * 1. CONSTANTS & METADATA
+       * =================================================================== */
+      const SEED_FLAG_KEY = 'yandrobe_initialized_v1';
+
+      const CATEGORIES = [
+        { id: 'all', label: 'All' },
+        { id: 'top', label: 'Tops', defaultMaxWears: 2 },
+        { id: 'bottom', label: 'Bottoms', defaultMaxWears: 5 },
+        { id: 'outerwear', label: 'Outerwear', defaultMaxWears: 5 },
+        { id: 'footwear', label: 'Footwear', defaultMaxWears: 10 },
+        { id: 'jewellery', label: 'Jewellery', defaultMaxWears: 0 },
+      ];
+
+      const OUTFIT_SECTIONS = [
+        { id: 'all', label: 'All' },
+        { id: 'everyday', label: 'Everyday Fits' },
+        { id: 'date', label: 'Date Fits' },
+        { id: 'hangout', label: 'Hangout Fits' },
+        { id: 'traditional', label: 'Traditional Fits' },
+      ];
+
+      const CATEGORY_SINGULAR = {
+        top: 'Top',
+        bottom: 'Bottom',
+        outerwear: 'Outerwear',
+        footwear: 'Footwear',
+        jewellery: 'Jewellery',
+      };
+
+      const SECTION_LABEL = {
+        everyday: 'Everyday Fits',
+        date: 'Date Fits',
+        hangout: 'Hangout Fits',
+        traditional: 'Traditional Fits',
+      };
+
+      /* ===================================================================
+       * 2. STARTER STUDIO SVG ILLUSTRATIONS (Offline-Safe Data URLs)
+       * =================================================================== */
+      function svgDataUrl(svg) {
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.trim());
+      }
+
+      const STUDIO_ART = {
+        blackTee: svgDataUrl(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 480">
+            <rect width="360" height="480" fill="#101015"/>
+            <radialGradient id="g1" cx="50%" cy="38%" r="55%"><stop offset="0%" stop-color="#22222C"/><stop offset="100%" stop-color="#101015"/></radialGradient>
+            <rect width="360" height="480" fill="url(#g1)"/>
+            <path d="M134 110 Q180 138 226 110 L274 132 L308 196 L262 218 L244 184 L244 378 L116 378 L116 184 L98 218 L52 196 L86 132 Z" fill="#1C1C23" stroke="#3E3E4D" stroke-width="2.4" stroke-linejoin="round"/>
+            <path d="M134 110 Q180 144 226 110" fill="none" stroke="#565669" stroke-width="2.8"/>
+            <rect x="164" y="138" width="32" height="9" rx="2" fill="#2A2A36"/>
+            <text x="180" y="438" text-anchor="middle" fill="#68687A" font-family="Inter,sans-serif" font-size="11" letter-spacing="3">OVERSIZED TEE</text>
+          </svg>
+        `),
+        creamShirt: svgDataUrl(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 480">
+            <rect width="360" height="480" fill="#101015"/>
+            <radialGradient id="g2" cx="50%" cy="38%" r="55%"><stop offset="0%" stop-color="#24232B"/><stop offset="100%" stop-color="#101015"/></radialGradient>
+            <rect width="360" height="480" fill="url(#g2)"/>
+            <path d="M142 106 L180 124 L218 106 L256 126 L296 312 L262 320 L238 192 L238 378 Q180 388 122 378 L122 192 L98 320 L64 312 L104 126 Z" fill="#DCD5C7" stroke="#A69E8F" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M142 106 L156 146 L180 124 L204 146 L218 106" fill="#CFC7B6" stroke="#9B9385" stroke-width="1.8" stroke-linejoin="round"/>
+            <line x1="180" y1="124" x2="180" y2="380" stroke="#B4AC9C" stroke-width="2"/>
+            <circle cx="180" cy="166" r="3" fill="#8A8375"/><circle cx="180" cy="206" r="3" fill="#8A8375"/><circle cx="180" cy="246" r="3" fill="#8A8375"/><circle cx="180" cy="286" r="3" fill="#8A8375"/>
+            <text x="180" y="438" text-anchor="middle" fill="#68687A" font-family="Inter,sans-serif" font-size="11" letter-spacing="3">LINEN SHIRT</text>
+          </svg>
+        `),
+        charcoalKurta: svgDataUrl(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 480">
+            <rect width="360" height="480" fill="#101015"/>
+            <radialGradient id="g3" cx="50%" cy="38%" r="55%"><stop offset="0%" stop-color="#252631"/><stop offset="100%" stop-color="#101015"/></radialGradient>
+            <rect width="360" height="480" fill="url(#g3)"/>
+            <path d="M148 92 L212 92 L212 114 L256 130 L294 310 L262 318 L240 198 L240 398 L120 398 L120 198 L98 318 L66 310 L104 130 L148 114 Z" fill="#272932" stroke="#4B4E5E" stroke-width="2" stroke-linejoin="round"/>
+            <rect x="150" y="92" width="60" height="20" rx="4" fill="#323540" stroke="#5C6072" stroke-width="1.8"/>
+            <rect x="174" y="112" width="12" height="104" rx="2" fill="#1E2028" stroke="#4D5163" stroke-width="1.5"/>
+            <circle cx="180" cy="136" r="2.5" fill="#A5A9B8"/><circle cx="180" cy="162" r="2.5" fill="#A5A9B8"/><circle cx="180" cy="188" r="2.5" fill="#A5A9B8"/>
+            <text x="180" y="442" text-anchor="middle" fill="#68687A" font-family="Inter,sans-serif" font-size="11" letter-spacing="3">BANDHGALA KURTA</text>
+          </svg>
+        `),
+        indigoJeans: svgDataUrl(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 480">
+            <rect width="360" height="480" fill="#101015"/>
+            <radialGradient id="g4" cx="50%" cy="40%" r="55%"><stop offset="0%" stop-color="#1E2536"/><stop offset="100%" stop-color="#101015"/></radialGradient>
+            <rect width="360" height="480" fill="url(#g4)"/>
+            <path d="M114 96 L246 96 L254 392 L196 392 L180 218 L164 392 L106 392 Z" fill="#23324D" stroke="#48608A" stroke-width="2" stroke-linejoin="round"/>
+            <line x1="114" y1="116" x2="246" y2="116" stroke="#48608A" stroke-width="2"/>
+            <line x1="180" y1="116" x2="180" y2="196" stroke="#48608A" stroke-width="1.8"/>
+            <circle cx="180" cy="106" r="3.5" fill="#A6ACBE"/>
+            <text x="180" y="442" text-anchor="middle" fill="#68687A" font-family="Inter,sans-serif" font-size="11" letter-spacing="3">RELAXED DENIM</text>
+          </svg>
+        `),
+        blackTrousers: svgDataUrl(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 480">
+            <rect width="360" height="480" fill="#101015"/>
+            <radialGradient id="g5" cx="50%" cy="40%" r="55%"><stop offset="0%" stop-color="#22222C"/><stop offset="100%" stop-color="#101015"/></radialGradient>
+            <rect width="360" height="480" fill="url(#g5)"/>
+            <path d="M118 96 L242 96 L246 394 L196 394 L180 212 L164 394 L114 394 Z" fill="#18181F" stroke="#3E3E4D" stroke-width="2" stroke-linejoin="round"/>
+            <line x1="118" y1="114" x2="242" y2="114" stroke="#3E3E4D" stroke-width="1.8"/>
+            <line x1="146" y1="126" x2="140" y2="386" stroke="#2D2D39" stroke-width="1.6"/>
+            <line x1="214" y1="126" x2="220" y2="386" stroke="#2D2D39" stroke-width="1.6"/>
+            <text x="180" y="442" text-anchor="middle" fill="#68687A" font-family="Inter,sans-serif" font-size="11" letter-spacing="3">TAILORED TROUSERS</text>
+          </svg>
+        `),
+        oliveOvershirt: svgDataUrl(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 480">
+            <rect width="360" height="480" fill="#101015"/>
+            <radialGradient id="g6" cx="50%" cy="38%" r="55%"><stop offset="0%" stop-color="#242A23"/><stop offset="100%" stop-color="#101015"/></radialGradient>
+            <rect width="360" height="480" fill="url(#g6)"/>
+            <path d="M138 106 L180 122 L222 106 L264 128 L302 316 L266 324 L242 194 L242 376 L118 376 L118 194 L94 324 L58 316 L96 128 Z" fill="#3B4236" stroke="#5E6856" stroke-width="2" stroke-linejoin="round"/>
+            <line x1="180" y1="122" x2="180" y2="376" stroke="#262B23" stroke-width="2.4"/>
+            <rect x="132" y="176" width="32" height="36" rx="2" fill="#32382E" stroke="#5E6856" stroke-width="1.5"/>
+            <rect x="196" y="176" width="32" height="36" rx="2" fill="#32382E" stroke="#5E6856" stroke-width="1.5"/>
+            <text x="180" y="442" text-anchor="middle" fill="#68687A" font-family="Inter,sans-serif" font-size="11" letter-spacing="3">CANVAS OVERSHIRT</text>
+          </svg>
+        `),
+        whiteSneakers: svgDataUrl(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 480">
+            <rect width="360" height="480" fill="#101015"/>
+            <radialGradient id="g7" cx="50%" cy="52%" r="55%"><stop offset="0%" stop-color="#262630"/><stop offset="100%" stop-color="#101015"/></radialGradient>
+            <rect width="360" height="480" fill="url(#g7)"/>
+            <path d="M68 274 L106 196 Q128 214 162 204 L218 242 Q264 248 286 270 Q296 280 288 292 L70 292 Q62 286 68 274 Z" fill="#EAEAEF" stroke="#B6B6C2" stroke-width="2"/>
+            <rect x="64" y="290" width="230" height="22" rx="8" fill="#D5D5DF" stroke="#9E9EAD" stroke-width="1.8"/>
+            <text x="180" y="442" text-anchor="middle" fill="#68687A" font-family="Inter,sans-serif" font-size="11" letter-spacing="3">MINIMAL SNEAKERS</text>
+          </svg>
+        `),
+        silverChain: svgDataUrl(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 480">
+            <rect width="360" height="480" fill="#101014"/>
+            <radialGradient id="g8" cx="50%" cy="46%" r="50%"><stop offset="0%" stop-color="#262834"/><stop offset="100%" stop-color="#101014"/></radialGradient>
+            <rect width="360" height="480" fill="url(#g8)"/>
+            <ellipse cx="180" cy="224" rx="86" ry="110" fill="none" stroke="#C5CAD6" stroke-width="12" stroke-dasharray="14 6"/>
+            <ellipse cx="180" cy="224" rx="86" ry="110" fill="none" stroke="#F4F6FA" stroke-width="4" stroke-dasharray="14 6" stroke-dashoffset="3"/>
+            <rect x="166" y="106" width="28" height="14" rx="5" fill="#9FA5B5" stroke="#E4E7F0" stroke-width="1.5"/>
+            <text x="180" y="442" text-anchor="middle" fill="#68687A" font-family="Inter,sans-serif" font-size="11" letter-spacing="3">SILVER CHAIN</text>
+          </svg>
+        `),
+        signetRing: svgDataUrl(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 480">
+            <rect width="360" height="480" fill="#101014"/>
+            <radialGradient id="g9" cx="50%" cy="48%" r="50%"><stop offset="0%" stop-color="#282834"/><stop offset="100%" stop-color="#101014"/></radialGradient>
+            <rect width="360" height="480" fill="url(#g9)"/>
+            <circle cx="180" cy="238" r="66" fill="none" stroke="#363644" stroke-width="24"/>
+            <circle cx="180" cy="238" r="66" fill="none" stroke="#5E5E72" stroke-width="2"/>
+            <rect x="148" y="150" width="64" height="40" rx="10" fill="#1C1C24" stroke="#7A7A90" stroke-width="2.2"/>
+            <text x="180" y="442" text-anchor="middle" fill="#68687A" font-family="Inter,sans-serif" font-size="11" letter-spacing="3">SIGNET RING</text>
+          </svg>
+        `),
+      };
+
+      /* ===================================================================
+       * 3. INDEXEDDB STORAGE ENGINE ("YanDrobeDB")
+       *    Object stores: "items", "outfits", "wishlist"
+       * =================================================================== */
+      const DB = (() => {
+        const DB_NAME = 'YanDrobeDB';
+        const DB_VERSION = 1;
+        const STORES = ['items', 'outfits', 'wishlist'];
+
+        let db = null;
+        let fallbackMode = false;
+        const memory = { items: [], outfits: [], wishlist: [] };
+
+        function init() {
+          return new Promise((resolve) => {
+            if (!('indexedDB' in window)) {
+              fallbackMode = true;
+              resolve({ fallback: true });
+              return;
+            }
+            try {
+              const req = indexedDB.open(DB_NAME, DB_VERSION);
+              req.onupgradeneeded = (e) => {
+                const database = e.target.result;
+                STORES.forEach((name) => {
+                  if (!database.objectStoreNames.contains(name)) {
+                    database.createObjectStore(name, { keyPath: 'id' });
+                  }
+                });
+              };
+              req.onsuccess = (e) => {
+                db = e.target.result;
+                resolve({ fallback: false });
+              };
+              req.onerror = () => {
+                fallbackMode = true;
+                resolve({ fallback: true });
+              };
+            } catch {
+              fallbackMode = true;
+              resolve({ fallback: true });
+            }
+          });
+        }
+
+        function getAll(storeName) {
+          if (fallbackMode || !db) return Promise.resolve([...memory[storeName]]);
+          return new Promise((resolve, reject) => {
+            try {
+              const tx = db.transaction(storeName, 'readonly');
+              const req = tx.objectStore(storeName).getAll();
+              req.onsuccess = () => resolve(req.result || []);
+              req.onerror = () => reject(req.error);
+            } catch {
+              resolve([...memory[storeName]]);
+            }
+          });
+        }
+
+        function put(storeName, record) {
+          if (fallbackMode || !db) {
+            const idx = memory[storeName].findIndex((r) => r.id === record.id);
+            if (idx >= 0) memory[storeName][idx] = record;
+            else memory[storeName].push(record);
+            return Promise.resolve(record);
+          }
+          return new Promise((resolve, reject) => {
+            try {
+              const tx = db.transaction(storeName, 'readwrite');
+              tx.objectStore(storeName).put(record);
+              tx.oncomplete = () => resolve(record);
+              tx.onerror = () => reject(tx.error);
+            } catch (err) {
+              reject(err);
+            }
+          });
+        }
+
+        function remove(storeName, id) {
+          if (fallbackMode || !db) {
+            memory[storeName] = memory[storeName].filter((r) => r.id !== id);
+            return Promise.resolve();
+          }
+          return new Promise((resolve, reject) => {
+            try {
+              const tx = db.transaction(storeName, 'readwrite');
+              tx.objectStore(storeName).delete(id);
+              tx.oncomplete = () => resolve();
+              tx.onerror = () => reject(tx.error);
+            } catch (err) {
+              reject(err);
+            }
+          });
+        }
+
+        function clear(storeName) {
+          if (fallbackMode || !db) {
+            memory[storeName] = [];
+            return Promise.resolve();
+          }
+          return new Promise((resolve, reject) => {
+            try {
+              const tx = db.transaction(storeName, 'readwrite');
+              tx.objectStore(storeName).clear();
+              tx.oncomplete = () => resolve();
+              tx.onerror = () => reject(tx.error);
+            } catch (err) {
+              reject(err);
+            }
+          });
+        }
+
+        return { init, getAll, put, remove, clear };
+      })();
+
+      /* ===================================================================
+       * 4. CANVAS IMAGE COMPRESSION UTILITY (Max 800px width, WebP/JPEG)
+       * =================================================================== */
+      function compressImageFile(file, maxWidth = 800, quality = 0.8) {
+        return new Promise((resolve, reject) => {
+          if (!file || !file.type.startsWith('image/')) {
+            reject(new Error('Please choose a valid image file (JPG, PNG, WebP).'));
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const img = new Image();
+            img.onload = () => {
+              let { width, height } = img;
+              if (width > maxWidth) {
+                height = Math.round((height * maxWidth) / width);
+                width = maxWidth;
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = width;
+              canvas.height = height;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, width, height);
+
+              let dataUrl = canvas.toDataURL('image/webp', quality);
+              if (!dataUrl.startsWith('data:image/webp')) {
+                dataUrl = canvas.toDataURL('image/jpeg', quality);
+              }
+              const approxKB = Math.max(1, Math.round((dataUrl.length * 3) / 4 / 1024));
+              resolve({ dataUrl, width, height, approxKB });
+            };
+            img.onerror = () => reject(new Error('Could not decode that image file.'));
+            img.src = ev.target.result;
+          };
+          reader.onerror = () => reject(new Error('Failed to read the selected file.'));
+          reader.readAsDataURL(file);
+        });
+      }
+
+      /* ===================================================================
+       * 5. STATE, HELPERS & STARTER DEMO DATA
+       * =================================================================== */
+      const state = {
+        activeView: 'wardrobe',
+        wardrobeFilter: 'all',
+        wardrobeSearch: '',
+        outfitFilter: 'all',
+        items: [],
+        outfits: [],
+        wishlist: [],
+        pendingItemPhoto: null,
+        pendingWishPhoto: null,
+        builderPickerFilter: 'all',
+        builderSelectedIds: new Set(),
+        confirmCallback: null,
+      };
+
+      function safeReadSeedFlag() {
+        try { return localStorage.getItem(SEED_FLAG_KEY) === 'true'; }
+        catch { return false; }
+      }
+
+      function safeWriteSeedFlag() {
+        try { localStorage.setItem(SEED_FLAG_KEY, 'true'); }
+        catch { /* ignore storage restrictions */ }
+      }
+
+      function todayIso() {
+        return new Date().toISOString().split('T')[0];
+      }
+
+      function daysAgoIso(days) {
+        const d = new Date();
+        d.setDate(d.getDate() - days);
+        return d.toISOString().split('T')[0];
+      }
+
+      function formatShortDate(iso) {
+        if (!iso) return 'Never';
+        const parts = iso.split('-');
+        if (parts.length !== 3) return iso;
+        const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      }
+
+      function daysSinceText(iso) {
+        if (!iso) return 'Not logged';
+        const [y, m, day] = iso.split('-').map(Number);
+        const then = new Date(y, m - 1, day);
+        const now = new Date();
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const diff = Math.round((today - then) / (1000 * 60 * 60 * 24));
+        if (diff <= 0) return 'Today';
+        if (diff === 1) return '1 day ago';
+        return `${diff} days ago`;
+      }
+
+      function escapeHtml(val) {
+        return String(val || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function normalizeUrl(raw) {
+        const trimmed = (raw || '').trim();
+        if (!trimmed) return '';
+        return /^https?:\/\//i.test(trimmed) ? trimmed : 'https://' + trimmed;
+      }
+
+      function extractDomain(raw) {
+        try {
+          return new URL(normalizeUrl(raw)).hostname.replace(/^www\./i, '');
+        } catch {
+          return 'external-link';
+        }
+      }
+
+      function formatPriceInput(raw) {
+        const val = (raw || '').trim();
+        if (!val) return '';
+        if (/^\d+(\.\d{1,2})?$/.test(val)) {
+          return '₹' + Number(val).toLocaleString('en-IN');
+        }
+        return val;
+      }
+
+      function getAvgWears(item) {
+        const hist = Array.isArray(item.washHistory) ? item.washHistory : [];
+        const wearLogs = hist
+          .map((entry) => (typeof entry === 'object' && entry !== null ? Number(entry.wears) : null))
+          .filter((n) => typeof n === 'number' && !Number.isNaN(n) && n > 0);
+        if (wearLogs.length === 0) return null;
+        return (wearLogs.reduce((a, b) => a + b, 0) / wearLogs.length).toFixed(1);
+      }
+
+      function getWearStatus(item) {
+        if (!item.trackLaundry) return 'accessory';
+        if (item.wearsSinceWash > item.maxWearsBeforeWash) return 'overdue';
+        if (item.wearsSinceWash >= item.maxWearsBeforeWash) return 'warn';
+        return 'fresh';
+      }
+
+      function createStarterData() {
+        const items = [
+          {
+            id: 'item_tee_01',
+            name: 'Black Oversized Tee',
+            category: 'top',
+            image: STUDIO_ART.blackTee,
+            trackLaundry: true,
+            wearsSinceWash: 2,
+            maxWearsBeforeWash: 3,
+            totalWears: 10,
+            lastWashed: daysAgoIso(4),
+            washHistory: [
+              { date: daysAgoIso(18), wears: 3 },
+              { date: daysAgoIso(11), wears: 3 },
+              { date: daysAgoIso(4), wears: 2 },
+            ],
+          },
+          {
+            id: 'item_shirt_02',
+            name: 'Cream Linen Shirt',
+            category: 'top',
+            image: STUDIO_ART.creamShirt,
+            trackLaundry: true,
+            wearsSinceWash: 3,
+            maxWearsBeforeWash: 2,
+            totalWears: 7,
+            lastWashed: daysAgoIso(9),
+            washHistory: [
+              { date: daysAgoIso(20), wears: 2 },
+              { date: daysAgoIso(9), wears: 2 },
+            ],
+          },
+          {
+            id: 'item_kurta_03',
+            name: 'Charcoal Bandhgala Kurta',
+            category: 'top',
+            image: STUDIO_ART.charcoalKurta,
+            trackLaundry: true,
+            wearsSinceWash: 0,
+            maxWearsBeforeWash: 2,
+            totalWears: 4,
+            lastWashed: daysAgoIso(12),
+            washHistory: [{ date: daysAgoIso(12), wears: 2 }],
+          },
+          {
+            id: 'item_jeans_04',
+            name: 'Relaxed Indigo Jeans',
+            category: 'bottom',
+            image: STUDIO_ART.indigoJeans,
+            trackLaundry: true,
+            wearsSinceWash: 4,
+            maxWearsBeforeWash: 5,
+            totalWears: 15,
+            lastWashed: daysAgoIso(10),
+            washHistory: [
+              { date: daysAgoIso(24), wears: 5 },
+              { date: daysAgoIso(10), wears: 6 },
+            ],
+          },
+          {
+            id: 'item_trousers_05',
+            name: 'Tailored Black Trousers',
+            category: 'bottom',
+            image: STUDIO_ART.blackTrousers,
+            trackLaundry: true,
+            wearsSinceWash: 3,
+            maxWearsBeforeWash: 3,
+            totalWears: 10,
+            lastWashed: daysAgoIso(7),
+            washHistory: [
+              { date: daysAgoIso(19), wears: 3 },
+              { date: daysAgoIso(7), wears: 4 },
+            ],
+          },
+          {
+            id: 'item_overshirt_06',
+            name: 'Olive Canvas Overshirt',
+            category: 'outerwear',
+            image: STUDIO_ART.oliveOvershirt,
+            trackLaundry: true,
+            wearsSinceWash: 1,
+            maxWearsBeforeWash: 5,
+            totalWears: 11,
+            lastWashed: daysAgoIso(16),
+            washHistory: [{ date: daysAgoIso(16), wears: 5 }],
+          },
+          {
+            id: 'item_sneakers_07',
+            name: 'White Minimal Sneakers',
+            category: 'footwear',
+            image: STUDIO_ART.whiteSneakers,
+            trackLaundry: true,
+            wearsSinceWash: 5,
+            maxWearsBeforeWash: 10,
+            totalWears: 25,
+            lastWashed: daysAgoIso(18),
+            washHistory: [{ date: daysAgoIso(18), wears: 10 }],
+          },
+          {
+            id: 'item_chain_08',
+            name: 'Silver Cuban Chain',
+            category: 'jewellery',
+            image: STUDIO_ART.silverChain,
+            trackLaundry: false,
+            wearsSinceWash: 0,
+            maxWearsBeforeWash: 0,
+            totalWears: 18,
+            lastWashed: null,
+            washHistory: [],
+          },
+          {
+            id: 'item_ring_09',
+            name: 'Matte Black Signet Ring',
+            category: 'jewellery',
+            image: STUDIO_ART.signetRing,
+            trackLaundry: false,
+            wearsSinceWash: 0,
+            maxWearsBeforeWash: 0,
+            totalWears: 12,
+            lastWashed: null,
+            washHistory: [],
+          },
+        ];
+
+        const outfits = [
+          {
+            id: 'fit_everyday_01',
+            name: 'Monochrome Daily Uniform',
+            section: 'everyday',
+            itemIds: ['item_tee_01', 'item_jeans_04', 'item_sneakers_07', 'item_chain_08'],
+            createdAt: daysAgoIso(5),
+          },
+          {
+            id: 'fit_date_02',
+            name: 'Warm Linen Evening',
+            section: 'date',
+            itemIds: ['item_shirt_02', 'item_trousers_05', 'item_sneakers_07', 'item_chain_08', 'item_ring_09'],
+            createdAt: daysAgoIso(3),
+          },
+          {
+            id: 'fit_traditional_03',
+            name: 'Minimal Festive Edit',
+            section: 'traditional',
+            itemIds: ['item_kurta_03', 'item_trousers_05', 'item_ring_09'],
+            createdAt: daysAgoIso(1),
+          },
+        ];
+
+        const wishlist = [
+          {
+            id: 'wish_01',
+            title: 'Heavyweight Washed Boxy Hoodie',
+            url: 'https://www.zara.com/in/en/heavyweight-boxy-hoodie',
+            price: '₹3,590',
+            category: 'outerwear',
+            image: '',
+            notes: 'Size L for layering over black tees.',
+            addedAt: daysAgoIso(3),
+          },
+          {
+            id: 'wish_02',
+            title: 'Brushed Steel Minimalist Watch',
+            url: 'https://www.casio.com/in/watches/vintage-steel',
+            price: '₹4,995',
+            category: 'jewellery',
+            image: '',
+            notes: 'Clean metallic accent for Date and Everyday fits.',
+            addedAt: daysAgoIso(1),
+          },
+        ];
+
+        return { items, outfits, wishlist };
+      }
+
+      async function seedIfFirstLoad(forceReset = false) {
+        const existingItems = await DB.getAll('items');
+        const existingOutfits = await DB.getAll('outfits');
+        const existingWishlist = await DB.getAll('wishlist');
+        const isCompletelyEmpty =
+          existingItems.length === 0 && existingOutfits.length === 0 && existingWishlist.length === 0;
+        const alreadyInitialized = safeReadSeedFlag();
+
+        if (forceReset || (isCompletelyEmpty && !alreadyInitialized)) {
+          if (forceReset) {
+            await DB.clear('items');
+            await DB.clear('outfits');
+            await DB.clear('wishlist');
+          }
+          const starter = createStarterData();
+          for (const item of starter.items) await DB.put('items', item);
+          for (const fit of starter.outfits) await DB.put('outfits', fit);
+          for (const wish of starter.wishlist) await DB.put('wishlist', wish);
+          safeWriteSeedFlag();
+        }
+
+        state.items = await DB.getAll('items');
+        state.outfits = await DB.getAll('outfits');
+        state.wishlist = await DB.getAll('wishlist');
+      }
+
+      /* ===================================================================
+       * 6. UI RENDERERS
+       * =================================================================== */
+      function showToast(message, tone = 'neutral') {
+        const stack = document.getElementById('toast-stack');
+        const dotClass =
+          tone === 'fresh'
+            ? 'status-dot'
+            : tone === 'warn'
+            ? 'status-dot is-warn'
+            : tone === 'overdue'
+            ? 'status-dot is-overdue'
+            : 'status-dot is-mono';
+
+        const toast = document.createElement('div');
+        toast.className = 'toast';
+        toast.innerHTML = `<span class="${dotClass}"></span><span>${escapeHtml(message)}</span>`;
+        stack.appendChild(toast);
+
+        requestAnimationFrame(() => toast.classList.add('is-visible'));
+        setTimeout(() => {
+          toast.classList.remove('is-visible');
+          setTimeout(() => toast.remove(), 220);
+        }, 3000);
+      }
+
+      function renderNavState() {
+        const needsWash = state.items.filter(
+          (i) => i.trackLaundry && i.wearsSinceWash >= i.maxWearsBeforeWash
+        ).length;
+
+        document.getElementById('nav-count-wardrobe').textContent = state.items.length;
+        document.getElementById('nav-count-outfits').textContent = state.outfits.length;
+        document.getElementById('nav-count-wishlist').textContent = state.wishlist.length;
+
+        const laundryBadge = document.getElementById('nav-count-laundry');
+        laundryBadge.textContent = needsWash;
+        laundryBadge.classList.toggle('is-alert', needsWash > 0);
+
+        const mobileBadge = document.getElementById('mobile-laundry-badge');
+        mobileBadge.textContent = needsWash;
+        mobileBadge.classList.toggle('hidden', needsWash === 0);
+
+        document.querySelectorAll('[data-nav]').forEach((btn) => {
+          btn.classList.toggle('is-active', btn.dataset.nav === state.activeView);
+        });
+      }
+
+      function renderWardrobe() {
+        const filtersEl = document.getElementById('wardrobe-filters');
+        filtersEl.innerHTML = CATEGORIES.map((cat) => {
+          const count =
+            cat.id === 'all'
+              ? state.items.length
+              : state.items.filter((i) => i.category === cat.id).length;
+          const active = state.wardrobeFilter === cat.id ? 'is-active' : '';
+          return `
+            <button class="filter-pill ${active}" data-wardrobe-filter="${cat.id}">
+              <span>${cat.label}</span>
+              <span class="pill-num">${count}</span>
+            </button>
+          `;
+        }).join('');
+
+        document.getElementById('wardrobe-total-pill').textContent = `${state.items.length} ${
+          state.items.length === 1 ? 'piece' : 'pieces'
+        }`;
+
+        const q = state.wardrobeSearch.trim().toLowerCase();
+        const filtered = state.items.filter((item) => {
+          const matchCat = state.wardrobeFilter === 'all' || item.category === state.wardrobeFilter;
+          const matchQ =
+            !q ||
+            item.name.toLowerCase().includes(q) ||
+            (CATEGORY_SINGULAR[item.category] || '').toLowerCase().includes(q);
+          return matchCat && matchQ;
+        });
+
+        const grid = document.getElementById('wardrobe-grid');
+        if (filtered.length === 0) {
+          grid.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 6a2 2 0 1 0-2-2"/><path d="M12 6v2l8.5 6.4A1.5 1.5 0 0 1 19.6 17H4.4a1.5 1.5 0 0 1-.9-2.6L12 8Z"/>
+                </svg>
+              </div>
+              <p class="empty-title">No pieces found</p>
+              <p class="empty-desc">Try another filter or click "+ Add Item" to upload clothes and jewellery to YanDrobe.</p>
+            </div>
+          `;
+          return;
+        }
+
+        grid.innerHTML = filtered
+          .map((item) => {
+            const status = getWearStatus(item);
+            const pct = item.trackLaundry
+              ? Math.min(100, Math.round((item.wearsSinceWash / Math.max(1, item.maxWearsBeforeWash)) * 100))
+              : 0;
+            const dotClass =
+              status === 'overdue' ? 'status-dot is-overdue' : status === 'warn' ? 'status-dot is-warn' : 'status-dot';
+
+            return `
+              <article class="garment-card">
+                <div class="garment-media">
+                  <img
+                    src="${item.image}"
+                    alt="${escapeHtml(item.name)}"
+                    onerror="this.src='https://placehold.co/360x480/141418/8E8E9E?text=YanDrobe'"
+                  />
+                  <span class="card-tag">${escapeHtml(CATEGORY_SINGULAR[item.category] || item.category)}</span>
+                  <button class="icon-btn card-delete-float" data-delete-item="${item.id}" title="Delete item" aria-label="Delete ${escapeHtml(item.name)}">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                    </svg>
+                  </button>
+                </div>
+
+                <div class="garment-body">
+                  <div>
+                    <h3 class="garment-name" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</h3>
+                    ${
+                      item.trackLaundry
+                        ? `
+                        <div class="wear-meta-row">
+                          <span class="wear-pill is-${status}">
+                            <span class="${dotClass}"></span>
+                            ${item.wearsSinceWash} / ${item.maxWearsBeforeWash} wears
+                          </span>
+                          <span class="meta-date">Washed ${formatShortDate(item.lastWashed)}</span>
+                        </div>
+                        <div class="progress-track">
+                          <div class="progress-fill is-${status}" style="width:${pct}%"></div>
+                        </div>
+                        `
+                        : `
+                        <div class="wear-meta-row">
+                          <span class="wear-pill is-accessory">Jewellery</span>
+                        </div>
+                        `
+                    }
+                  </div>
+
+                  ${
+                    item.trackLaundry
+                      ? `
+                      <div class="card-actions-grid">
+                        <button class="btn btn-secondary btn-sm" data-wear-item="${item.id}">+1 Wear</button>
+                        <button class="btn ${status !== 'fresh' ? 'btn-primary' : 'btn-ghost'} btn-sm" data-wash-item="${item.id}">Wash</button>
+                      </div>
+                      `
+                      : `
+                      <button class="btn btn-ghost btn-sm" style="width:100%;" data-pair-item="${item.id}">Pair in Outfit</button>
+                      `
+                  }
+                </div>
+              </article>
+            `;
+          })
+          .join('');
+      }
+
+      function renderBentoHtml(items) {
+        if (!items || items.length === 0) {
+          return `<span style="font-size:12px; color:var(--text-muted); text-align:center; padding:12px;">Select clothes on the right to preview your fit</span>`;
+        }
+        const shown = items.slice(0, 4);
+        const extra = items.length - 4;
+
+        if (shown.length === 1) {
+          return `<img class="bento-single" src="${shown[0].image}" alt="${escapeHtml(shown[0].name)}" />`;
+        }
+        if (shown.length === 2) {
+          return `
+            <div class="bento-2">
+              ${shown.map((i) => `<div class="bento-tile"><img src="${i.image}" alt="${escapeHtml(i.name)}" /></div>`).join('')}
+            </div>
+          `;
+        }
+        if (shown.length === 3) {
+          return `
+            <div class="bento-3">
+              <div class="bento-tile"><img src="${shown[0].image}" alt="${escapeHtml(shown[0].name)}" /></div>
+              <div class="bento-3-stack">
+                <div class="bento-tile"><img src="${shown[1].image}" alt="${escapeHtml(shown[1].name)}" /></div>
+                <div class="bento-tile"><img src="${shown[2].image}" alt="${escapeHtml(shown[2].name)}" /></div>
+              </div>
+            </div>
+          `;
+        }
+        return `
+          <div class="bento-4">
+            ${shown
+              .map((i, idx) => {
+                if (idx === 3 && extra > 0) {
+                  return `<div class="bento-tile"><img src="${i.image}" alt="${escapeHtml(i.name)}" /><span class="bento-more">+${extra}</span></div>`;
+                }
+                return `<div class="bento-tile"><img src="${i.image}" alt="${escapeHtml(i.name)}" /></div>`;
+              })
+              .join('')}
+          </div>
+        `;
+      }
+
+      function renderOutfits() {
+        const filtersEl = document.getElementById('outfit-filters');
+        filtersEl.innerHTML = OUTFIT_SECTIONS.map((sec) => {
+          const count =
+            sec.id === 'all'
+              ? state.outfits.length
+              : state.outfits.filter((o) => o.section === sec.id).length;
+          const active = state.outfitFilter === sec.id ? 'is-active' : '';
+          return `
+            <button class="filter-pill ${active}" data-outfit-filter="${sec.id}">
+              <span>${sec.label}</span>
+              <span class="pill-num">${count}</span>
+            </button>
+          `;
+        }).join('');
+
+        document.getElementById('outfits-total-pill').textContent = `${state.outfits.length} ${
+          state.outfits.length === 1 ? 'fit' : 'fits'
+        }`;
+
+        const filtered =
+          state.outfitFilter === 'all'
+            ? state.outfits
+            : state.outfits.filter((o) => o.section === state.outfitFilter);
+
+        const grid = document.getElementById('outfits-grid');
+        if (filtered.length === 0) {
+          grid.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <rect width="7" height="9" x="3" y="3" rx="1.5"/><rect width="7" height="5" x="14" y="3" rx="1.5"/><rect width="7" height="9" x="14" y="12" rx="1.5"/><rect width="7" height="5" x="3" y="16" rx="1.5"/>
+                </svg>
+              </div>
+              <p class="empty-title">No outfits in this section</p>
+              <p class="empty-desc">Click "+ Create Outfit" to pair garments and jewellery for this occasion.</p>
+            </div>
+          `;
+          return;
+        }
+
+        const itemById = new Map(state.items.map((i) => [i.id, i]));
+
+        grid.innerHTML = filtered
+          .map((outfit) => {
+            const pieces = (outfit.itemIds || []).map((id) => itemById.get(id)).filter(Boolean);
+            const clothes = pieces.filter((p) => p.category !== 'jewellery');
+            const jewellery = pieces.filter((p) => p.category === 'jewellery');
+            const dueWashCount = clothes.filter(
+              (c) => c.trackLaundry && c.wearsSinceWash >= c.maxWearsBeforeWash
+            ).length;
+
+            return `
+              <article class="outfit-card">
+                <div class="outfit-head">
+                  <div style="min-width:0;">
+                    <span class="outfit-section-tag">${escapeHtml(SECTION_LABEL[outfit.section] || outfit.section)}</span>
+                    <h3 class="outfit-title">${escapeHtml(outfit.name)}</h3>
+                  </div>
+                  <button class="icon-btn-flat is-danger" data-delete-outfit="${outfit.id}" title="Delete outfit" aria-label="Delete outfit">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                    </svg>
+                  </button>
+                </div>
+
+                <div class="collage-frame">
+                  ${renderBentoHtml(clothes.length > 0 ? clothes : pieces)}
+                </div>
+
+                ${
+                  jewellery.length > 0
+                    ? `
+                    <div class="jewellery-row">
+                      <span class="jewellery-label">Jewellery</span>
+                      <div class="jewellery-avatars">
+                        ${jewellery
+                          .map(
+                            (j) =>
+                              `<div class="jewellery-avatar" title="${escapeHtml(j.name)}"><img src="${j.image}" alt="${escapeHtml(j.name)}" /></div>`
+                          )
+                          .join('')}
+                      </div>
+                      <span class="jewellery-names">${jewellery.map((j) => escapeHtml(j.name)).join(', ')}</span>
+                    </div>
+                    `
+                    : ''
+                }
+
+                <div class="outfit-footer">
+                  <span class="freshness-note ${dueWashCount > 0 ? 'is-warn' : ''}">
+                    <span class="status-dot ${dueWashCount > 0 ? 'is-warn' : ''}"></span>
+                    ${dueWashCount > 0 ? `${dueWashCount} needs wash` : 'All pieces fresh'}
+                  </span>
+                  <button class="btn btn-primary btn-sm" data-wear-outfit="${outfit.id}">Wear This Fit</button>
+                </div>
+              </article>
+            `;
+          })
+          .join('');
+      }
+
+      function renderLaundry() {
+        const washable = state.items.filter((i) => i.trackLaundry);
+        const needsWash = washable.filter((i) => i.wearsSinceWash >= i.maxWearsBeforeWash);
+        const fresh = washable.filter((i) => i.wearsSinceWash < i.maxWearsBeforeWash);
+
+        const allWearCycles = washable.flatMap((item) =>
+          (Array.isArray(item.washHistory) ? item.washHistory : [])
+            .map((e) => (typeof e === 'object' && e !== null ? Number(e.wears) : null))
+            .filter((n) => typeof n === 'number' && !Number.isNaN(n) && n > 0)
+        );
+        const overallAvg =
+          allWearCycles.length > 0
+            ? (allWearCycles.reduce((a, b) => a + b, 0) / allWearCycles.length).toFixed(1)
+            : '0.0';
+
+        document.getElementById('stat-needs-wash').textContent = needsWash.length;
+        document.getElementById('stat-needs-dot').className =
+          needsWash.length > 0 ? 'status-dot is-warn' : 'status-dot';
+        document.getElementById('stat-fresh-items').textContent = fresh.length;
+        document.getElementById('stat-avg-wears').textContent = overallAvg;
+
+        document.getElementById('btn-wash-all').classList.toggle('hidden', needsWash.length < 2);
+
+        const priorityEl = document.getElementById('laundry-priority-list');
+        if (needsWash.length === 0) {
+          priorityEl.innerHTML = `
+            <div class="all-fresh-banner">
+              <div class="fresh-check">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+              </div>
+              <div>
+                <p style="font-size:14px; font-weight:600;">Everything is clean</p>
+                <p style="font-size:12.5px; color:var(--text-muted); margin-top:2px;">No garments have reached their wear limit yet.</p>
+              </div>
+            </div>
+          `;
+        } else {
+          priorityEl.innerHTML = needsWash
+            .map((item) => {
+              const status = getWearStatus(item);
+              const isOverdue = status === 'overdue';
+              return `
+                <div class="priority-item ${isOverdue ? 'is-overdue' : ''}">
+                  <div class="priority-left">
+                    <img src="${item.image}" alt="${escapeHtml(item.name)}" class="thumb-sm" />
+                    <div style="min-width:0;">
+                      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <span style="font-size:14px; font-weight:600;">${escapeHtml(item.name)}</span>
+                        <span class="wear-pill is-${status}">${item.wearsSinceWash} / ${item.maxWearsBeforeWash} wears</span>
+                      </div>
+                      <p style="font-size:12px; color:var(--text-muted); margin-top:4px;">
+                        ${escapeHtml(CATEGORY_SINGULAR[item.category] || item.category)} · Last washed ${formatShortDate(item.lastWashed)} (${daysSinceText(item.lastWashed)})
+                      </p>
+                    </div>
+                  </div>
+                  <button class="btn btn-primary btn-sm" data-wash-item="${item.id}">Mark Washed</button>
+                </div>
+              `;
+            })
+            .join('');
+        }
+
+        const tbody = document.getElementById('laundry-table-body');
+        if (washable.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="5" style="text-align:center; padding:36px 16px; color:var(--text-muted);">
+                No washable items in your wardrobe yet.
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        const sorted = [...washable].sort(
+          (a, b) =>
+            b.wearsSinceWash / Math.max(1, b.maxWearsBeforeWash) -
+            a.wearsSinceWash / Math.max(1, a.maxWearsBeforeWash)
+        );
+
+        tbody.innerHTML = sorted
+          .map((item) => {
+            const status = getWearStatus(item);
+            const pct = Math.min(100, Math.round((item.wearsSinceWash / Math.max(1, item.maxWearsBeforeWash)) * 100));
+            const avg = getAvgWears(item);
+            const statusColor =
+              status === 'overdue'
+                ? 'var(--status-overdue)'
+                : status === 'warn'
+                ? 'var(--status-warn)'
+                : 'var(--status-fresh)';
+
+            return `
+              <tr>
+                <td>
+                  <div class="table-garment">
+                    <img src="${item.image}" alt="${escapeHtml(item.name)}" />
+                    <div>
+                      <div style="font-weight:500;">${escapeHtml(item.name)}</div>
+                      <div style="font-size:11.5px; color:var(--text-muted);">${escapeHtml(CATEGORY_SINGULAR[item.category] || item.category)}</div>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="table-wear-wrap">
+                    <div class="table-wear-top">
+                      <span style="font-weight:600; color:${statusColor};">${item.wearsSinceWash} / ${item.maxWearsBeforeWash}</span>
+                      <span style="color:var(--text-muted); font-size:11px;">${pct}%</span>
+                    </div>
+                    <div class="progress-track" style="margin-top:0;">
+                      <div class="progress-fill is-${status}" style="width:${pct}%"></div>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div>${formatShortDate(item.lastWashed)}</div>
+                  <div style="font-size:11.5px; color:var(--text-muted);">${daysSinceText(item.lastWashed)}</div>
+                </td>
+                <td>
+                  ${
+                    avg
+                      ? `<span style="font-weight:600;">${avg}</span> <span style="font-size:12px; color:var(--text-muted);">wears</span>`
+                      : `<span style="font-size:12px; color:var(--text-muted);">No history yet</span>`
+                  }
+                </td>
+                <td style="text-align:right;">
+                  <div style="display:inline-flex; gap:6px;">
+                    <button class="btn btn-secondary btn-sm" data-wear-item="${item.id}">+1 Wear</button>
+                    <button class="btn ${status !== 'fresh' ? 'btn-primary' : 'btn-ghost'} btn-sm" data-wash-item="${item.id}">Mark Washed</button>
+                  </div>
+                </td>
+              </tr>
+            `;
+          })
+          .join('');
+      }
+
+      function renderWishlist() {
+        document.getElementById('wishlist-total-pill').textContent = `${state.wishlist.length} saved`;
+        const grid = document.getElementById('wishlist-grid');
+
+        if (state.wishlist.length === 0) {
+          grid.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>
+                </svg>
+              </div>
+              <p class="empty-title">Your wishlist is empty</p>
+              <p class="empty-desc">Save links to clothes and jewellery you want to buy in the future.</p>
+            </div>
+          `;
+          return;
+        }
+
+        grid.innerHTML = state.wishlist
+          .map((wish) => {
+            const domain = extractDomain(wish.url);
+            const href = normalizeUrl(wish.url);
+            return `
+              <article class="wish-card">
+                <div class="wish-media">
+                  ${
+                    wish.image
+                      ? `<img src="${escapeHtml(wish.image)}" alt="${escapeHtml(wish.title)}" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
+                         <div class="wish-placeholder hidden">
+                           <div class="wish-placeholder-icon">
+                             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                               <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+                               <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+                             </svg>
+                           </div>
+                           <span class="wish-placeholder-domain">${escapeHtml(domain)}</span>
+                         </div>`
+                      : `
+                      <div class="wish-placeholder">
+                        <div class="wish-placeholder-icon">
+                          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+                            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+                          </svg>
+                        </div>
+                        <span class="wish-placeholder-domain">${escapeHtml(domain)}</span>
+                      </div>
+                      `
+                  }
+                  <span class="card-tag">${escapeHtml(domain)}</span>
+                  <span class="card-tag-right">${escapeHtml(CATEGORY_SINGULAR[wish.category] || wish.category)}</span>
+                </div>
+
+                <div class="wish-body">
+                  <div>
+                    <div class="wish-title-row">
+                      <h3 class="wish-title">${escapeHtml(wish.title)}</h3>
+                      ${wish.price ? `<span class="wish-price">${escapeHtml(wish.price)}</span>` : ''}
+                    </div>
+                    ${wish.notes ? `<p class="wish-notes">${escapeHtml(wish.notes)}</p>` : ''}
+                  </div>
+
+                  <div class="wish-footer">
+                    <a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" style="flex:1;">
+                      <span>Open Link</span>
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M7 17 17 7"/><path d="M7 7h10v10"/>
+                      </svg>
+                    </a>
+                    <button class="btn btn-ghost btn-sm" data-delete-wish="${wish.id}" title="Delete wishlist item">Delete</button>
+                  </div>
+                </div>
+              </article>
+            `;
+          })
+          .join('');
+      }
+
+      function renderOutfitBuilder() {
+        const selected = state.items.filter((i) => state.builderSelectedIds.has(i.id));
+        const clothes = selected.filter((i) => i.category !== 'jewellery');
+        const jewellery = selected.filter((i) => i.category === 'jewellery');
+
+        document.getElementById('builder-selected-count').textContent = `${selected.length} selected`;
+        document.getElementById('builder-collage-preview').innerHTML = renderBentoHtml(
+          clothes.length > 0 ? clothes : selected
+        );
+
+        const jewelEl = document.getElementById('builder-jewellery-preview');
+        jewelEl.innerHTML =
+          jewellery.length > 0
+            ? jewellery
+                .map(
+                  (j) => `
+                  <span class="jewel-chip">
+                    <img src="${j.image}" alt="${escapeHtml(j.name)}" />
+                    <span>${escapeHtml(j.name)}</span>
+                  </span>
+                `
+                )
+                .join('')
+            : `<span style="font-size:12px; color:var(--text-muted); opacity:0.7;">Click jewellery pieces to pair them here</span>`;
+
+        const pickerFiltersEl = document.getElementById('builder-picker-filters');
+        pickerFiltersEl.innerHTML = CATEGORIES.map((cat) => {
+          const active = state.builderPickerFilter === cat.id ? 'is-active' : '';
+          return `<button type="button" class="filter-pill ${active}" data-picker-filter="${cat.id}">${cat.label}</button>`;
+        }).join('');
+
+        const pickerItems =
+          state.builderPickerFilter === 'all'
+            ? state.items
+            : state.items.filter((i) => i.category === state.builderPickerFilter);
+
+        const pickerGrid = document.getElementById('builder-picker-grid');
+        if (pickerItems.length === 0) {
+          pickerGrid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:36px 12px; font-size:12.5px; color:var(--text-muted);">No items in this category yet.</div>`;
+          return;
+        }
+
+        pickerGrid.innerHTML = pickerItems
+          .map((item) => {
+            const isSel = state.builderSelectedIds.has(item.id);
+            return `
+              <button type="button" class="picker-card ${isSel ? 'is-selected' : ''}" data-toggle-builder-item="${item.id}">
+                <div class="picker-card-img">
+                  <img src="${item.image}" alt="${escapeHtml(item.name)}" />
+                </div>
+                <div class="picker-card-info">
+                  <div class="picker-card-name">${escapeHtml(item.name)}</div>
+                  <div class="picker-card-cat">${escapeHtml(CATEGORY_SINGULAR[item.category] || item.category)}</div>
+                </div>
+                ${
+                  isSel
+                    ? `<span class="picker-check">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                      </span>`
+                    : ''
+                }
+              </button>
+            `;
+          })
+          .join('');
+      }
+
+      function renderAll() {
+        renderNavState();
+        renderWardrobe();
+        renderOutfits();
+        renderLaundry();
+        renderWishlist();
+      }
+
+      /* ===================================================================
+       * 7. ACTIONS, MODALS, BACKUP IMPORT/EXPORT & EVENT HANDLERS
+       * =================================================================== */
+      function switchView(viewId) {
+        state.activeView = viewId;
+        document.querySelectorAll('.view-section').forEach((sec) => {
+          sec.classList.toggle('hidden', sec.id !== `view-${viewId}`);
+        });
+        renderNavState();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function openModal(id) {
+        document.getElementById(id).classList.add('is-open');
+        document.body.classList.add('modal-open');
+      }
+
+      function closeModal(id) {
+        document.getElementById(id).classList.remove('is-open');
+        const anyOpen = [...document.querySelectorAll('.modal-backdrop')].some((el) =>
+          el.classList.contains('is-open')
+        );
+        if (!anyOpen) document.body.classList.remove('modal-open');
+      }
+
+      function openConfirm(title, message, okLabel, onConfirm) {
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        document.getElementById('btn-confirm-ok').textContent = okLabel || 'Confirm';
+        state.confirmCallback = onConfirm;
+        openModal('modal-confirm');
+      }
+
+      async function logWear(itemId) {
+        const item = state.items.find((i) => i.id === itemId);
+        if (!item || !item.trackLaundry) return;
+        item.wearsSinceWash += 1;
+        item.totalWears = (item.totalWears || 0) + 1;
+        await DB.put('items', item);
+        renderAll();
+
+        if (item.wearsSinceWash >= item.maxWearsBeforeWash) {
+          showToast(`Logged +1 wear on ${item.name} — ready for wash`, 'warn');
+        } else {
+          showToast(`Logged +1 wear on ${item.name}`);
+        }
+      }
+
+      async function markWashed(itemId, silent = false) {
+        const item = state.items.find((i) => i.id === itemId);
+        if (!item || !item.trackLaundry) return;
+
+        if (!Array.isArray(item.washHistory)) item.washHistory = [];
+        const recordedWears = item.wearsSinceWash;
+        if (recordedWears > 0) {
+          item.washHistory.push({ date: todayIso(), wears: recordedWears });
+        }
+        item.wearsSinceWash = 0;
+        item.lastWashed = todayIso();
+
+        await DB.put('items', item);
+        if (!silent) {
+          renderAll();
+          showToast(`Marked "${item.name}" as washed`, 'fresh');
+        }
+      }
+
+      async function wearOutfit(outfitId) {
+        const outfit = state.outfits.find((o) => o.id === outfitId);
+        if (!outfit) return;
+
+        let garmentsUpdated = 0;
+        let jewelleryCount = 0;
+
+        for (const id of outfit.itemIds || []) {
+          const item = state.items.find((i) => i.id === id);
+          if (!item) continue;
+          if (item.trackLaundry) {
+            item.wearsSinceWash += 1;
+            item.totalWears = (item.totalWears || 0) + 1;
+            await DB.put('items', item);
+            garmentsUpdated += 1;
+          } else {
+            item.totalWears = (item.totalWears || 0) + 1;
+            await DB.put('items', item);
+            jewelleryCount += 1;
+          }
+        }
+
+        renderAll();
+        const note = jewelleryCount > 0 ? ` (${jewelleryCount} jewellery skipped)` : '';
+        showToast(`Wore "${outfit.name}" — +1 wear on ${garmentsUpdated} garment${garmentsUpdated === 1 ? '' : 's'}${note}`, 'fresh');
+      }
+
+      function exportBackup() {
+        const payload = {
+          app: 'YanDrobe',
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          items: state.items,
+          outfits: state.outfits,
+          wishlist: state.wishlist,
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'yandrobe-backup.json';
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Backup exported (yandrobe-backup.json)', 'fresh');
+      }
+
+      async function importBackupFile(file) {
+        if (!file) return;
+        try {
+          const text = await file.text();
+          const data = JSON.parse(text);
+          if (!Array.isArray(data.items) || !Array.isArray(data.outfits) || !Array.isArray(data.wishlist)) {
+            throw new Error('Invalid YanDrobe backup JSON format.');
+          }
+
+          await DB.clear('items');
+          await DB.clear('outfits');
+          await DB.clear('wishlist');
+
+          for (const item of data.items) await DB.put('items', item);
+          for (const outfit of data.outfits) await DB.put('outfits', outfit);
+          for (const wish of data.wishlist) await DB.put('wishlist', wish);
+          safeWriteSeedFlag();
+
+          state.items = await DB.getAll('items');
+          state.outfits = await DB.getAll('outfits');
+          state.wishlist = await DB.getAll('wishlist');
+          renderAll();
+          showToast(`Backup imported (${state.items.length} items, ${state.outfits.length} outfits)`, 'fresh');
+        } catch (err) {
+          showToast(err.message || 'Could not import backup JSON.', 'overdue');
+        }
+      }
+
+      function resetAddItemForm() {
+        document.getElementById('form-add-item').reset();
+        document.getElementById('item-max-wears').value = 3;
+        document.getElementById('item-max-wears').disabled = false;
+        document.getElementById('item-last-washed').value = todayIso();
+        document.getElementById('item-last-washed').disabled = false;
+        document.getElementById('item-laundry-fields').classList.remove('hidden');
+        document.getElementById('item-jewellery-note').classList.add('hidden');
+        document.getElementById('item-upload-placeholder').classList.remove('hidden');
+        document.getElementById('item-upload-preview-wrap').classList.add('hidden');
+        document.getElementById('item-form-error').classList.add('hidden');
+        state.pendingItemPhoto = null;
+      }
+
+      function openOutfitBuilder(preselectId = null) {
+        document.getElementById('outfit-name').value = '';
+        document.getElementById('outfit-section').value = 'everyday';
+        document.getElementById('outfit-builder-error').classList.add('hidden');
+        state.builderPickerFilter = 'all';
+        state.builderSelectedIds = new Set();
+        if (preselectId) state.builderSelectedIds.add(preselectId);
+        renderOutfitBuilder();
+        openModal('modal-outfit-builder');
+      }
+
+      function resetWishlistForm() {
+        document.getElementById('form-wishlist').reset();
+        document.getElementById('wish-domain-preview').classList.add('hidden');
+        document.getElementById('wish-upload-status').classList.add('hidden');
+        document.getElementById('wish-form-error').classList.add('hidden');
+        state.pendingWishPhoto = null;
+      }
+
+      function bindEvents() {
+        // Navigation
+        document.querySelectorAll('[data-nav]').forEach((btn) => {
+          btn.addEventListener('click', () => switchView(btn.dataset.nav));
+        });
+
+        // Backup Export / Import / Reset
+        const importInput = document.getElementById('import-file-input');
+        document.getElementById('btn-export-backup').addEventListener('click', exportBackup);
+        document.getElementById('btn-mobile-export').addEventListener('click', exportBackup);
+
+        document.getElementById('btn-import-backup').addEventListener('click', () => importInput.click());
+        document.getElementById('btn-mobile-import').addEventListener('click', () => importInput.click());
+        importInput.addEventListener('change', () => {
+          if (importInput.files && importInput.files[0]) {
+            importBackupFile(importInput.files[0]);
+            importInput.value = '';
+          }
+        });
+
+        document.getElementById('btn-clear-reset').addEventListener('click', () => openModal('modal-reset'));
+        document.getElementById('btn-mobile-reset').addEventListener('click', () => openModal('modal-reset'));
+
+        document.getElementById('btn-do-reset-demo').addEventListener('click', async () => {
+          closeModal('modal-reset');
+          await seedIfFirstLoad(true);
+          renderAll();
+          showToast('Starter demo items restored', 'fresh');
+        });
+
+        document.getElementById('btn-do-clear-all').addEventListener('click', async () => {
+          closeModal('modal-reset');
+          await DB.clear('items');
+          await DB.clear('outfits');
+          await DB.clear('wishlist');
+          safeWriteSeedFlag();
+          state.items = [];
+          state.outfits = [];
+          state.wishlist = [];
+          renderAll();
+          showToast('Cleared all YanDrobe data', 'warn');
+        });
+
+        // Search
+        document.getElementById('wardrobe-search').addEventListener('input', (e) => {
+          state.wardrobeSearch = e.target.value;
+          renderWardrobe();
+        });
+
+        // Modal Openers
+        document.getElementById('btn-open-add-item').addEventListener('click', () => {
+          resetAddItemForm();
+          openModal('modal-add-item');
+        });
+        document.getElementById('btn-open-outfit-builder').addEventListener('click', () => openOutfitBuilder());
+        document.getElementById('btn-open-wishlist-modal').addEventListener('click', () => {
+          resetWishlistForm();
+          openModal('modal-wishlist');
+        });
+
+        // Mark All Washed
+        document.getElementById('btn-wash-all').addEventListener('click', async () => {
+          const due = state.items.filter((i) => i.trackLaundry && i.wearsSinceWash >= i.maxWearsBeforeWash);
+          for (const item of due) await markWashed(item.id, true);
+          renderAll();
+          showToast(`Marked ${due.length} items as washed`, 'fresh');
+        });
+
+        // Close Modals
+        document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+          btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+        });
+        document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
+          backdrop.addEventListener('click', (e) => {
+            if (e.target === backdrop) closeModal(backdrop.id);
+          });
+        });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            document.querySelectorAll('.modal-backdrop.is-open').forEach((m) => closeModal(m.id));
+          }
+        });
+
+        // Confirm Modal Controls
+        document.getElementById('btn-confirm-cancel').addEventListener('click', () => {
+          state.confirmCallback = null;
+          closeModal('modal-confirm');
+        });
+        document.getElementById('btn-confirm-ok').addEventListener('click', async () => {
+          const fn = state.confirmCallback;
+          state.confirmCallback = null;
+          closeModal('modal-confirm');
+          if (typeof fn === 'function') await fn();
+        });
+
+        // Add Item: Category toggle hides/disables laundry fields for Jewellery
+        document.getElementById('item-category').addEventListener('change', (e) => {
+          const cat = e.target.value;
+          const isJewel = cat === 'jewellery';
+          document.getElementById('item-laundry-fields').classList.toggle('hidden', isJewel);
+          document.getElementById('item-jewellery-note').classList.toggle('hidden', !isJewel);
+          document.getElementById('item-max-wears').disabled = isJewel;
+          document.getElementById('item-last-washed').disabled = isJewel;
+
+          const meta = CATEGORIES.find((c) => c.id === cat);
+          if (!isJewel && meta && meta.defaultMaxWears) {
+            document.getElementById('item-max-wears').value = meta.defaultMaxWears;
+          }
+        });
+
+        // Add Item: Photo Dropzone & Canvas Compression
+        const dropzone = document.getElementById('item-dropzone');
+        const fileInput = document.getElementById('item-file-input');
+
+        async function processItemFile(file) {
+          const errEl = document.getElementById('item-form-error');
+          errEl.classList.add('hidden');
+          try {
+            const res = await compressImageFile(file, 800, 0.8);
+            state.pendingItemPhoto = res.dataUrl;
+            document.getElementById('item-upload-preview').src = res.dataUrl;
+            document.getElementById('item-upload-meta').textContent = `${res.width}×${res.height} · ${res.approxKB} KB`;
+            document.getElementById('item-upload-placeholder').classList.add('hidden');
+            document.getElementById('item-upload-preview-wrap').classList.remove('hidden');
+          } catch (err) {
+            errEl.textContent = err.message;
+            errEl.classList.remove('hidden');
+          }
+        }
+
+        dropzone.addEventListener('click', (e) => {
+          if (e.target.id === 'btn-clear-item-photo') return;
+          fileInput.click();
+        });
+        dropzone.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          dropzone.classList.add('is-dragover');
+        });
+        dropzone.addEventListener('dragleave', () => dropzone.classList.remove('is-dragover'));
+        dropzone.addEventListener('drop', (e) => {
+          e.preventDefault();
+          dropzone.classList.remove('is-dragover');
+          if (e.dataTransfer.files && e.dataTransfer.files[0]) processItemFile(e.dataTransfer.files[0]);
+        });
+        fileInput.addEventListener('change', () => {
+          if (fileInput.files && fileInput.files[0]) processItemFile(fileInput.files[0]);
+        });
+        document.getElementById('btn-clear-item-photo').addEventListener('click', () => {
+          fileInput.value = '';
+          state.pendingItemPhoto = null;
+          document.getElementById('item-upload-placeholder').classList.remove('hidden');
+          document.getElementById('item-upload-preview-wrap').classList.add('hidden');
+        });
+
+        // Add Item Submit
+        document.getElementById('form-add-item').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const errEl = document.getElementById('item-form-error');
+          errEl.classList.add('hidden');
+
+          const name = document.getElementById('item-name').value.trim();
+          const category = document.getElementById('item-category').value;
+          const trackLaundry = category !== 'jewellery';
+          const maxWears = Math.max(1, parseInt(document.getElementById('item-max-wears').value, 10) || 3);
+          const lastWashed = document.getElementById('item-last-washed').value || todayIso();
+
+          if (!name) {
+            errEl.textContent = 'Please enter an item name.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+
+          const image =
+            state.pendingItemPhoto ||
+            svgDataUrl(`
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 480">
+                <rect width="360" height="480" fill="#111116"/>
+                <rect x="26" y="26" width="308" height="428" rx="14" fill="none" stroke="#272730" stroke-width="1.5"/>
+                <text x="180" y="226" text-anchor="middle" fill="#F4F4F6" font-family="Inter,sans-serif" font-size="18" font-weight="600">${escapeHtml(name.slice(0, 22))}</text>
+                <text x="180" y="254" text-anchor="middle" fill="#8E8E9E" font-family="Inter,sans-serif" font-size="11" letter-spacing="3">${escapeHtml((CATEGORY_SINGULAR[category] || category).toUpperCase())}</text>
+              </svg>
+            `);
+
+          const newItem = {
+            id: `item_${Date.now()}`,
+            name,
+            category,
+            image,
+            trackLaundry,
+            wearsSinceWash: 0,
+            maxWearsBeforeWash: trackLaundry ? maxWears : 0,
+            totalWears: 0,
+            lastWashed: trackLaundry ? lastWashed : null,
+            washHistory: [],
+          };
+
+          await DB.put('items', newItem);
+          state.items.unshift(newItem);
+          closeModal('modal-add-item');
+          renderAll();
+          showToast(`Added "${name}" to wardrobe`, 'fresh');
+        });
+
+        // Outfit Builder Save
+        document.getElementById('btn-save-outfit').addEventListener('click', async () => {
+          const errEl = document.getElementById('outfit-builder-error');
+          errEl.classList.add('hidden');
+
+          const name = document.getElementById('outfit-name').value.trim();
+          const section = document.getElementById('outfit-section').value;
+          const itemIds = [...state.builderSelectedIds];
+
+          if (!name) {
+            errEl.textContent = 'Please enter an outfit name.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+          if (itemIds.length === 0) {
+            errEl.textContent = 'Select at least one garment or jewellery piece.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+
+          const newOutfit = {
+            id: `fit_${Date.now()}`,
+            name,
+            section,
+            itemIds,
+            createdAt: todayIso(),
+          };
+
+          await DB.put('outfits', newOutfit);
+          state.outfits.unshift(newOutfit);
+          closeModal('modal-outfit-builder');
+          renderAll();
+          showToast(`Saved "${name}" to ${SECTION_LABEL[section]}`, 'fresh');
+        });
+
+        // Wishlist Domain Preview & Screenshot Upload
+        document.getElementById('wish-url').addEventListener('input', (e) => {
+          const preview = document.getElementById('wish-domain-preview');
+          const val = e.target.value.trim();
+          if (!val) {
+            preview.classList.add('hidden');
+            return;
+          }
+          preview.textContent = extractDomain(val);
+          preview.classList.remove('hidden');
+        });
+
+        document.getElementById('wish-file-input').addEventListener('change', async (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          try {
+            const res = await compressImageFile(file, 700, 0.8);
+            state.pendingWishPhoto = res.dataUrl;
+            document.getElementById('wish-upload-status').classList.remove('hidden');
+            document.getElementById('wish-image-url').value = '';
+          } catch (err) {
+            const errEl = document.getElementById('wish-form-error');
+            errEl.textContent = err.message;
+            errEl.classList.remove('hidden');
+          }
+        });
+
+        document.getElementById('btn-clear-wish-photo').addEventListener('click', () => {
+          state.pendingWishPhoto = null;
+          document.getElementById('wish-file-input').value = '';
+          document.getElementById('wish-upload-status').classList.add('hidden');
+        });
+
+        // Wishlist Submit
+        document.getElementById('form-wishlist').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const errEl = document.getElementById('wish-form-error');
+          errEl.classList.add('hidden');
+
+          const title = document.getElementById('wish-title').value.trim();
+          const url = normalizeUrl(document.getElementById('wish-url').value);
+          const price = formatPriceInput(document.getElementById('wish-price').value);
+          const category = document.getElementById('wish-category').value;
+          const imageUrl = document.getElementById('wish-image-url').value.trim();
+          const notes = document.getElementById('wish-notes').value.trim();
+
+          if (!title || !url) {
+            errEl.textContent = 'Please provide both a product URL and item title.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+
+          const newWish = {
+            id: `wish_${Date.now()}`,
+            title,
+            url,
+            price,
+            category,
+            image: state.pendingWishPhoto || imageUrl || '',
+            notes,
+            addedAt: todayIso(),
+          };
+
+          await DB.put('wishlist', newWish);
+          state.wishlist.unshift(newWish);
+          closeModal('modal-wishlist');
+          renderAll();
+          showToast(`Saved "${title}" to wishlist`, 'fresh');
+        });
+
+        // Delegated Click Events for Dynamic Lists & Cards
+        document.addEventListener('click', (e) => {
+          const wFilter = e.target.closest('[data-wardrobe-filter]');
+          if (wFilter) {
+            state.wardrobeFilter = wFilter.dataset.wardrobeFilter;
+            renderWardrobe();
+            return;
+          }
+
+          const oFilter = e.target.closest('[data-outfit-filter]');
+          if (oFilter) {
+            state.outfitFilter = oFilter.dataset.outfitFilter;
+            renderOutfits();
+            return;
+          }
+
+          const wearBtn = e.target.closest('[data-wear-item]');
+          if (wearBtn) {
+            logWear(wearBtn.dataset.wearItem);
+            return;
+          }
+
+          const washBtn = e.target.closest('[data-wash-item]');
+          if (washBtn) {
+            markWashed(washBtn.dataset.washItem);
+            return;
+          }
+
+          const pairBtn = e.target.closest('[data-pair-item]');
+          if (pairBtn) {
+            openOutfitBuilder(pairBtn.dataset.pairItem);
+            return;
+          }
+
+          const delItem = e.target.closest('[data-delete-item]');
+          if (delItem) {
+            const id = delItem.dataset.deleteItem;
+            const item = state.items.find((i) => i.id === id);
+            if (!item) return;
+            openConfirm(
+              'Delete Piece?',
+              `Remove "${item.name}" from YanDrobe? It will also be removed from any outfits using it.`,
+              'Delete',
+              async () => {
+                await DB.remove('items', id);
+                state.items = state.items.filter((i) => i.id !== id);
+                for (const fit of state.outfits) {
+                  if (fit.itemIds.includes(id)) {
+                    fit.itemIds = fit.itemIds.filter((x) => x !== id);
+                    await DB.put('outfits', fit);
+                  }
+                }
+                renderAll();
+                showToast(`Removed "${item.name}"`);
+              }
+            );
+            return;
+          }
+
+          const wearFitBtn = e.target.closest('[data-wear-outfit]');
+          if (wearFitBtn) {
+            wearOutfit(wearFitBtn.dataset.wearOutfit);
+            return;
+          }
+
+          const delOutfit = e.target.closest('[data-delete-outfit]');
+          if (delOutfit) {
+            const id = delOutfit.dataset.deleteOutfit;
+            const fit = state.outfits.find((o) => o.id === id);
+            if (!fit) return;
+            openConfirm('Delete Outfit?', `Remove "${fit.name}" from your saved outfits?`, 'Delete', async () => {
+              await DB.remove('outfits', id);
+              state.outfits = state.outfits.filter((o) => o.id !== id);
+              renderAll();
+              showToast(`Deleted "${fit.name}"`);
+            });
+            return;
+          }
+
+          const delWish = e.target.closest('[data-delete-wish]');
+          if (delWish) {
+            const id = delWish.dataset.deleteWish;
+            const wish = state.wishlist.find((w) => w.id === id);
+            if (!wish) return;
+            openConfirm('Remove Wishlist Item?', `Remove "${wish.title}" from your wishlist?`, 'Remove', async () => {
+              await DB.remove('wishlist', id);
+              state.wishlist = state.wishlist.filter((w) => w.id !== id);
+              renderAll();
+              showToast(`Removed "${wish.title}"`);
+            });
+            return;
+          }
+
+          // Outfit Builder Picker Interactions
+          const pickerFilter = e.target.closest('[data-picker-filter]');
+          if (pickerFilter) {
+            state.builderPickerFilter = pickerFilter.dataset.pickerFilter;
+            renderOutfitBuilder();
+            return;
+          }
+
+          const toggleItem = e.target.closest('[data-toggle-builder-item]');
+          if (toggleItem) {
+            const id = toggleItem.dataset.toggleBuilderItem;
+            if (state.builderSelectedIds.has(id)) state.builderSelectedIds.delete(id);
+            else state.builderSelectedIds.add(id);
+            renderOutfitBuilder();
+          }
+        });
+      }
+
+      /* ===================================================================
+       * 8. BOOTSTRAP
+       * =================================================================== */
+      async function initApp() {
+        try {
+          const { fallback } = await DB.init();
+          if (fallback) {
+            document.getElementById('storage-dot').className = 'status-dot is-warn';
+            document.getElementById('storage-label').textContent = 'Session Mode (Localhost uses IDB)';
+          }
+          await seedIfFirstLoad(false);
+          bindEvents();
+          switchView('wardrobe');
+          renderAll();
+        } catch (err) {
+          console.error('YanDrobe failed to initialize:', err);
+          showToast('Error initializing YanDrobeDB', 'overdue');
+        }
+      }
+
+      window.addEventListener('DOMContentLoaded', initApp);
+    })();
+  </script>
+</body>
+</html>
